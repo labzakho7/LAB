@@ -31,7 +31,8 @@ import {
   ChevronRight,
   ChevronLeft,
   Maximize2,
-  Minimize2
+  Minimize2,
+  Download
 } from 'lucide-react';
 import { motion, AnimatePresence } from "motion/react";
 import { getPermissions } from '../../lib/permissions';
@@ -397,6 +398,50 @@ export function AccountingView({
   const totalUnpaidCount = allCombinedData.filter(i => !i.isPaid).length;
   const totalPaidCount = allCombinedData.filter(i => i.isPaid).length;
 
+  const handleExportCSV = () => {
+    if (!combinedData || combinedData.length === 0) {
+      toast.error('هیچ داتایەک بۆ هەناردەکرن نییە');
+      return;
+    }
+
+    const headers = ['ژمارەی زنجیرە', 'کۆدی تاقیگە', 'ژمارەی پسوولە', 'کۆمپانیا', 'پڕۆژە', 'ناوی تێست', 'نرخی تێست', 'پاره ی هاتیەدان', 'دۆخی پارەدان', 'بەرواری پارەدان', 'بەرواری وەرگرتن'];
+
+    const rows = combinedData.map((item, index) => {
+      const priceStr = String(item.testPrice || '0');
+      const numericPrice = parseFloat(priceStr.replace(/[^0-9.]/g, '')) || 0;
+      const paidAmount = item.payment?.amount || 0;
+      const statusStr = item.isPaid ? 'هاتیەدان (Paid)' : 'نەهاتیەدان (Unpaid)';
+
+      const escape = (val: any) => `"${String(val ?? '').replace(/"/g, '""')}"`;
+
+      return [
+        index + 1,
+        escape(item.labCode),
+        escape(item.payment?.receiptNumber || '---'),
+        escape(item.companyName),
+        escape(item.projectName),
+        escape(item.testName),
+        numericPrice,
+        paidAmount,
+        escape(statusStr),
+        escape(item.payment?.paymentDate || '---'),
+        escape(item.receivedDate || '---')
+      ].join(',');
+    });
+
+    const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `Accounting_Payments_${new Date().toISOString().split('T')[0]}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    toast.success('فایلی CSV بە سەرکەوتوویی دابەزی');
+  };
+
   return (
     <div className="flex-1 flex flex-col h-full overflow-hidden p-2.5 lg:p-4 bg-[#f8fafc] dark:bg-slate-950 text-slate-800 transition-colors duration-300" dir="rtl">
       
@@ -465,6 +510,15 @@ export function AccountingView({
                 )}
             >پاره نەهاتیەدان</Button>
           </div>
+
+          <Button
+            variant="outline"
+            onClick={handleExportCSV}
+            className="h-11 rounded-xl px-4 font-bold text-[12px] gap-2 bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800/80 transition-all cursor-pointer shadow-[0_1px_3px_rgba(0,0,0,0.02)]"
+          >
+            <Download className="h-4 w-4 text-primary shrink-0" />
+            هەناردەکرن بۆ CSV
+          </Button>
 
           {permissions.canCreate && (
             <Dialog open={isDialogOpen} onOpenChange={(open) => {
