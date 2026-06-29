@@ -1,0 +1,208 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isSuperAdmin() {
+      return isSignedIn() && request.auth.token.email != null && request.auth.token.email.toLowerCase() == 'labzakho7@gmail.com';
+    }
+
+    function getUserDoc() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
+    function hasUserDoc() {
+      return exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    function hasRole(roleList) {
+      return isSignedIn() && (
+        isSuperAdmin() ||
+        (hasUserDoc() && getUserDoc().get('role', 'user') in roleList)
+      );
+    }
+
+    function hasSectionPerm(section, permType) {
+      return isSignedIn() && (
+        isSuperAdmin() ||
+        (hasUserDoc() && (
+          getUserDoc().get('role', 'user') == 'admin' ||
+          getUserDoc().get('permissions', {}).get(section, {}).get(permType, false) == true
+        ))
+      );
+    }
+
+    function canReadSection(section) {
+      return hasRole(['admin', 'supervisor', 'manager', 'editor', 'viewer', 'user']) || hasSectionPerm(section, 'view');
+    }
+
+    function canWriteSection(section) {
+      return hasRole(['admin', 'supervisor', 'manager', 'editor']) || hasSectionPerm(section, 'create') || hasSectionPerm(section, 'edit');
+    }
+
+    function canDeleteSection(section) {
+      return hasRole(['admin']) || hasSectionPerm(section, 'delete');
+    }
+
+    // Match rules for users
+    match /users/{userId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn();
+      allow update: if isSignedIn() && (
+        isSuperAdmin() ||
+        (hasUserDoc() && getUserDoc().get('role', 'user') == 'admin') ||
+        request.auth.uid == userId
+      );
+      allow delete: if isSignedIn() && (
+        isSuperAdmin() ||
+        (hasUserDoc() && getUserDoc().get('role', 'user') == 'admin')
+      );
+    }
+
+    // Match rules for samples
+    match /samples/{sampleId} {
+      allow read: if isSignedIn() && (
+        isSuperAdmin() ||
+        canReadSection('samples') ||
+        (hasUserDoc() && getUserDoc().get('role', 'user') == 'company' && (
+          (resource.data.get('companyId', '') != '' && resource.data.get('companyId', '') == getUserDoc().get('companyId', '__none__')) ||
+          (resource.data.get('companyName', '') != '' && resource.data.get('companyName', '') == getUserDoc().get('companyName', '__none__'))
+        ))
+      );
+      allow write: if isSignedIn() && (
+        isSuperAdmin() ||
+        canWriteSection('samples') ||
+        hasRole(['user'])
+      );
+    }
+
+    // Match rules for companies
+    match /companies/{companyId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && (isSuperAdmin() || canWriteSection('companies'));
+    }
+
+    // Match rules for projects
+    match /projects/{projectId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && (isSuperAdmin() || canWriteSection('projects'));
+    }
+
+    // Match rules for departments
+    match /departments/{departmentId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && (isSuperAdmin() || canWriteSection('departments'));
+    }
+
+    // Match rules for tests
+    match /tests/{testId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && (isSuperAdmin() || canWriteSection('tests'));
+    }
+
+    // Match rules for workers
+    match /workers/{workerId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && (isSuperAdmin() || canWriteSection('workers'));
+    }
+
+    // Match rules for supervisors
+    match /supervisors/{supervisorId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && (isSuperAdmin() || canWriteSection('supervisors'));
+    }
+
+    // Match rules for overtime
+    match /overtime/{overtimeId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && (isSuperAdmin() || canWriteSection('workers'));
+    }
+
+    // Match rules for lab_sections
+    match /lab_sections/{sectionId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && (isSuperAdmin() || canWriteSection('system_settings'));
+    }
+
+    // Match rules for system_settings
+    match /system_settings/{settingId} {
+      allow read: if true;
+      allow write: if isSignedIn() && (
+        isSuperAdmin() ||
+        (hasUserDoc() && getUserDoc().get('role', 'user') == 'admin')
+      );
+    }
+
+    // Match rules for branches
+    match /branches/{branchId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && (isSuperAdmin() || canWriteSection('branches'));
+    }
+
+    // Match rules for notifications
+    match /notifications/{notificationId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn();
+      allow update: if isSignedIn() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readBy']);
+      allow delete: if isSignedIn() && (
+        isSuperAdmin() ||
+        (hasUserDoc() && getUserDoc().get('role', 'user') == 'admin')
+      );
+    }
+
+    // Match rules for payments
+    match /payments/{paymentId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && (isSuperAdmin() || canWriteSection('accounting'));
+    }
+
+    // Match rules for results
+    match /results/{resultId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && (isSuperAdmin() || canWriteSection('results'));
+    }
+
+    // Match rules for reports
+    match /reports/{reportId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && (isSuperAdmin() || canWriteSection('reports'));
+    }
+
+    // Match rules for messages
+    match /messages/{messageId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && request.resource.data.senderId == request.auth.uid;
+      allow update, delete: if isSignedIn() && (
+        isSuperAdmin() ||
+        request.auth.uid == resource.data.senderId
+      );
+    }
+
+    // Match rules for analytics
+    match /analytics/{date} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && (
+        isSuperAdmin() ||
+        (hasUserDoc() && getUserDoc().get('role', 'user') == 'admin')
+      );
+    }
+
+    // Match rules for transactions
+    match /transactions/{transactionId} {
+      allow read: if isSignedIn();
+      allow write: if isSignedIn() && (
+        isSuperAdmin() ||
+        (hasUserDoc() && getUserDoc().get('role', 'user') == 'admin')
+      );
+    }
+  }
+}

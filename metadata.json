@@ -1,0 +1,6 @@
+{
+  "name": "رێڤەبەریا تاقیگەها بیناسازی زاخۆ",
+  "description": "سیستەمەکێ پێشکەفتی بۆ رێڤەبرنا تاقیگەها بیناسازی زاخۆ ب شێوەیەکێ پرۆفیشناڵ.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

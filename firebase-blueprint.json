@@ -1,0 +1,330 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "Stores user profile information and preferences.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Unique user ID from Firebase Auth" },
+        "displayName": { "type": "string", "description": "User's full name" },
+        "email": { "type": "string", "format": "email", "description": "User's email address" },
+        "photoURL": { "type": "string", "description": "URL to user's profile picture" },
+        "role": { "type": "string", "enum": ["admin", "editor", "viewer", "user"], "description": "User's role in the system" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "When the profile was created" }
+      },
+      "required": ["uid", "email", "role"]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Financial transaction record.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "amount": { "type": "number" },
+        "status": { "type": "string", "enum": ["completed", "pending", "failed"] },
+        "customer": { "type": "string" },
+        "date": { "type": "string", "format": "date-time" },
+        "category": { "type": "string" }
+      },
+      "required": ["amount", "status", "customer", "date"]
+    },
+    "Analytics": {
+      "title": "Analytics Data",
+      "description": "Aggregated analytics for the dashboard.",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string", "format": "date" },
+        "revenue": { "type": "number" },
+        "users": { "type": "number" },
+        "orders": { "type": "number" }
+      }
+    },
+    "Sample": {
+      "title": "Technical Sample",
+      "description": "Detailed record of a technical sample with lab code, dates, and associated entities.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "labCode": { "type": "string" },
+        "receivedDate": { "type": "string", "format": "date" },
+        "companyId": { "type": "string" },
+        "companyName": { "type": "string" },
+        "projectId": { "type": "string" },
+        "projectName": { "type": "string" },
+        "testLocation": { "type": "string" },
+        "departmentId": { "type": "string" },
+        "departmentName": { "type": "string" },
+        "testId": { "type": "string" },
+        "testName": { "type": "string" },
+        "castingDate": { "type": "string", "format": "date" },
+        "testCount": { "type": "number" },
+        "workerName": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "processing", "completed"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["labCode", "receivedDate", "companyId", "projectId", "departmentId", "testId"]
+    },
+    "Company": {
+      "title": "Company",
+      "description": "Record of a registered company.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "code": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "code"]
+    },
+    "Project": {
+      "title": "Project",
+      "description": "Record of a project associated with a company.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "projectName": { "type": "string" },
+        "companyId": { "type": "string" },
+        "companyName": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["projectName", "companyId", "companyName"]
+    },
+    "Department": {
+      "title": "Department",
+      "description": "Record of a department or section (e.g., Concrete, Roads).",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name"]
+    },
+    "Test": {
+      "title": "Test",
+      "description": "Record of a specific test associated with a department.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "testName": { "type": "string" },
+        "departmentId": { "type": "string" },
+        "departmentName": { "type": "string" },
+        "price": { "type": "number" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["testName", "departmentId", "departmentName"]
+    },
+    "Worker": {
+      "title": "Worker",
+      "description": "Record of a worker or staff member.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "position": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name"]
+    },
+    "Payment": {
+      "title": "Payment",
+      "description": "Financial payment record linked to a lab code.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "labCode": { "type": "string" },
+        "receiptNumber": { "type": "string" },
+        "amount": { "type": "number" },
+        "currency": { "type": "string", "enum": ["IQD", "USD"] },
+        "paymentDate": { "type": "string", "format": "date" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["labCode", "amount", "paymentDate", "currency"]
+    },
+    "Result": {
+      "title": "Test Result",
+      "description": "Record of a test result linked to a lab code.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "labCode": { "type": "string" },
+        "status": { "type": "string", "enum": ["مطابق", "غير مطابق", "ضمن الحدود المسموحة", "تقارن نتائج"] },
+        "resultValue": { "type": "string" },
+        "notes": { "type": "string" },
+        "resultDate": { "type": "string", "format": "date" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["labCode", "status", "resultDate"]
+    },
+    "Report": {
+      "title": "Report",
+      "description": "Record of a report with PDF link, associated with a lab code.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "labCode": { "type": "string" },
+        "pdfUrl": { "type": "string", "description": "URL to the PDF report file" },
+        "reportDate": { "type": "string", "format": "date" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["labCode", "pdfUrl", "reportDate"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "System notification for user actions.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "type": { "type": "string", "enum": ["info", "success", "warning", "error"] },
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "branchId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "readBy": { "type": "array", "items": { "type": "string" }, "description": "List of user IDs who have read this notification" }
+      },
+      "required": ["title", "message", "type", "createdAt"]
+    },
+    "Supervisor": {
+      "title": "Supervisor",
+      "description": "Record of a supervisor or overseer.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "code": { "type": "string" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "code"]
+    },
+    "LabSection": {
+      "title": "LabSection",
+      "description": "Laboratory sections/departments.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "code": { "type": "string" },
+        "name": { "type": "string" },
+        "registrationDate": { "type": "string", "format": "date" },
+        "notes": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "createdBy": { "type": "string" }
+      },
+      "required": ["code", "name", "registrationDate"]
+    },
+    "SystemSettings": {
+      "title": "SystemSettings",
+      "description": "Global settings for the laboratory platform.",
+      "type": "object",
+      "properties": {
+        "labName": { "type": "string" },
+        "phoneNumber": { "type": "string" },
+        "emailAddress": { "type": "string" },
+        "address": { "type": "string" },
+        "usdToIqdRate": { "type": "number" },
+        "defaultCurrency": { "type": "string" },
+        "reportFooterKurdish": { "type": "string" },
+        "reportFooterEnglish": { "type": "string" }
+      },
+      "required": ["labName"]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "A chat message sent either in general chat or direct messaging.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "chatId": { "type": "string", "description": "Can be 'general' or sorted 'uid1_uid2' for direct messages" },
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "senderPhoto": { "type": "string" },
+        "receiverId": { "type": "string", "description": "Can be 'general' or specific recipient uid" },
+        "content": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "readBy": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["chatId", "senderId", "senderName", "content"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profile documents."
+    },
+    "/messages/{messageId}": {
+      "schema": "Message",
+      "description": "Chat and direct messages."
+    },
+    "/transactions/{transactionId}": {
+      "schema": "Transaction",
+      "description": "Transaction records."
+    },
+    "/analytics/{date}": {
+      "schema": "Analytics",
+      "description": "Daily analytics snapshots."
+    },
+    "/samples/{sampleId}": {
+      "schema": "Sample",
+      "description": "Medical sample records."
+    },
+    "/companies/{companyId}": {
+      "schema": "Company",
+      "description": "Company records."
+    },
+    "/projects/{projectId}": {
+      "schema": "Project",
+      "description": "Project records."
+    },
+    "/departments/{departmentId}": {
+      "schema": "Department",
+      "description": "Department/Section records."
+    },
+    "/tests/{testId}": {
+      "schema": "Test",
+      "description": "Test records."
+    },
+    "/workers/{workerId}": {
+      "schema": "Worker",
+      "description": "Worker records."
+    },
+    "/payments/{paymentId}": {
+      "schema": "Payment",
+      "description": "Payment records."
+    },
+    "/results/{resultId}": {
+      "schema": "Result",
+      "description": "Test result records."
+    },
+    "/reports/{reportId}": {
+      "schema": "Report",
+      "description": "Report records with PDF links."
+    },
+    "/notifications/{notificationId}": {
+      "schema": "Notification",
+      "description": "System notifications."
+    },
+    "/supervisors/{supervisorId}": {
+      "schema": "Supervisor",
+      "description": "Supervisor records."
+    },
+    "/lab_sections/{sectionId}": {
+      "schema": "LabSection",
+      "description": "Laboratory section records."
+    },
+    "/system_settings/{settingId}": {
+      "schema": "SystemSettings",
+      "description": "Global system configurations."
+    }
+  }
+}
