@@ -507,52 +507,42 @@ export function ProjectsView({ currentUserProfile }: { currentUserProfile: any }
                 });
                 setIsDialogOpen(true);
               }}
-              className="h-11.5 rounded-2xl px-5 font-black text-xs gap-1.5 bg-gradient-to-l from-indigo-650 via-primary to-blue-600 hover:brightness-105 text-white shadow-[0_4px_16px_rgba(37,99,235,0.2)] dark:shadow-[0_4px_20px_rgba(99,102,241,0.15)] active:scale-[0.97] transition-all duration-200 cursor-pointer border-none grow sm:grow-0"
+              className="h-11.5 rounded-2xl px-5 font-black text-xs gap-1.5 bg-primary hover:bg-primary/95 text-white shadow-sm active:scale-95 transition-all cursor-pointer border-none grow sm:grow-0"
             >
-              <Plus className="h-4.5 w-4.5 stroke-[2.5px]" />
+              <Plus className="h-4 w-4" />
               زێدەکرنا پڕۆژەی
             </Button>
           )}
         </div>
       </div>
 
-      {/* SECTION 2: 4 Beautiful Metric Cards for Projects overview */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-2.5 shrink-0">
+      {/* SECTION 2: Clean and Simple Metric Cards Area */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4 shrink-0">
         {[
-          { label: 'کۆما پڕۆژەیان', value: totalProjectsCount.toLocaleString(), sub: 'پڕۆژە', icon: Briefcase, color: 'sky', bg: 'bg-sky-500/10 dark:bg-sky-500/20', text: 'text-sky-600 dark:text-sky-400', glow: 'shadow-sky-500/5' },
-          { label: 'کۆمپانیێن هەڤپشک', value: partnerCompaniesCount.toLocaleString(), sub: 'کۆمپانیا', icon: Building2, color: 'indigo', bg: 'bg-indigo-500/10 dark:bg-indigo-500/20', text: 'text-indigo-600 dark:text-indigo-400', glow: 'shadow-indigo-500/5' },
-          { label: 'پڕۆژەیێن ب تێبینی', value: projectsWithNotesCount.toLocaleString(), sub: 'تێبینی', icon: Activity, color: 'emerald', bg: 'bg-emerald-500/10 dark:bg-emerald-500/20', text: 'text-emerald-600 dark:text-emerald-400', glow: 'shadow-emerald-500/5' },
-          { label: 'کۆدێ دوماهیک پڕۆژەی', value: latestProjectCode, sub: 'کۆد', icon: CheckCircle2, color: 'rose', bg: 'bg-rose-500/10 dark:bg-rose-500/20', text: 'text-rose-600 dark:text-rose-400', glow: 'shadow-rose-500/5' },
+          { label: 'کۆما پڕۆژەیان', value: totalProjectsCount.toLocaleString(), sub: 'پڕۆژە', icon: Briefcase, bg: 'bg-sky-500/10 text-sky-600 dark:text-sky-400' },
+          { label: 'کۆمپانیێن هەڤپشک', value: partnerCompaniesCount.toLocaleString(), sub: 'کۆمپانیا', icon: Building2, bg: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400' },
+          { label: 'پڕۆژەیێن ب تێبینی', value: projectsWithNotesCount.toLocaleString(), sub: 'تێبینی', icon: Activity, bg: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-450' },
+          { label: 'کۆدێ دوماهیک پڕۆژەی', value: latestProjectCode, sub: 'کۆد', icon: CheckCircle2, bg: 'bg-rose-500/10 text-rose-600 dark:text-rose-450' },
         ].map((item, idx) => (
-          <div
+          <motion.div
             key={idx}
-            className={cn(
-              "relative bg-white dark:bg-slate-900 border border-slate-200/50 dark:border-slate-800/80 rounded-2xl p-2.5 py-2 flex items-center gap-3 transition-all duration-300 overflow-hidden min-h-[64px] h-auto hover:-translate-y-1 hover:shadow-[0_8px_30px_rgb(0,0,0,0.04)]",
-              item.glow
-            )}
+            whileHover={{ y: -2 }}
+            className="bg-white dark:bg-slate-900 border border-slate-200/50 dark:border-slate-800/80 rounded-xl p-4 flex items-center justify-between gap-4 shadow-sm"
           >
-            <div className={cn("absolute bottom-0 left-0 right-0 h-1", 
-              item.color === 'emerald' ? "bg-emerald-500" :
-              item.color === 'sky' ? "bg-sky-500" :
-              item.color === 'rose' ? "bg-rose-500" : "bg-indigo-500"
-            )} />
-
+            <div className="text-right space-y-1 flex-1 min-w-0">
+              <h4 className="text-slate-400 dark:text-slate-500 font-bold text-[11px] uppercase tracking-wide truncate">{item.label}</h4>
+              <div className="text-base font-black text-slate-900 dark:text-white tracking-tight leading-none font-sans flex items-baseline gap-1">
+                <span>{item.value}</span>
+                <span className="text-[10px] font-bold text-slate-400">{item.sub}</span>
+              </div>
+            </div>
             <div className={cn(
-              "h-9 w-9 rounded-xl flex items-center justify-center transition-all duration-300 shrink-0",
-              item.bg,
-              item.text
+              "h-10 w-10 rounded-xl flex items-center justify-center shrink-0",
+              item.bg
             )}>
               <item.icon className="h-4.5 w-4.5" />
             </div>
-            
-            <div className="space-y-1 min-w-0 text-right flex-1">
-              <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 block leading-none">{item.label}</span>
-              <div className="flex items-baseline justify-start gap-1">
-                <span className="text-base font-black text-slate-800 dark:text-slate-100 tracking-tight leading-none truncate">{item.value}</span>
-                <span className="text-[9px] font-bold text-slate-400 dark:text-slate-500 leading-none">{item.sub}</span>
-              </div>
-            </div>
-          </div>
+          </motion.div>
         ))}
       </div>
 
@@ -701,9 +691,9 @@ export function ProjectsView({ currentUserProfile }: { currentUserProfile: any }
                         </TableCell>
                         
                         <TableCell className="h-12 py-1">
-                          <div className="inline-block px-3 py-1 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800 text-[11px] font-mono font-bold text-primary">
+                          <span className="text-[12px] font-mono font-black text-primary">
                             {project.projectCode || 'N/A'}
-                          </div>
+                          </span>
                         </TableCell>
     
                         <TableCell className="h-12 py-1 text-right text-[13px] font-semibold text-foreground">
@@ -718,43 +708,28 @@ export function ProjectsView({ currentUserProfile }: { currentUserProfile: any }
                         </TableCell>
     
                         <TableCell className="text-center h-12 py-1">
-                          <span className="inline-flex items-center gap-1 bg-sky-50 dark:bg-sky-500/10 text-sky-600 dark:text-sky-400 border border-sky-100 dark:border-sky-500/20 text-[10px] font-bold py-1 px-2.5 rounded-lg leading-none">
-                            <Building2 className="h-3 w-3 inline-block ml-1" />
+                          <span className="text-[12px] font-semibold text-slate-700 dark:text-slate-300">
+                            <Building2 className="h-3.5 w-3.5 inline-block ml-1 opacity-50 text-sky-500" />
                             {project.companyName}
                           </span>
                         </TableCell>
 
                         <TableCell className="text-center h-12 py-1">
-                          <div className="flex flex-col items-center justify-center gap-1">
-                            <span className="text-[11px] font-mono font-extrabold text-slate-700 dark:text-slate-300">
-                              {project.progress || 0}%
-                            </span>
-                            <div className="w-20 h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
-                              <div 
-                                className={cn(
-                                  "h-full rounded-full transition-all duration-500",
-                                  (project.progress || 0) === 100 ? "bg-emerald-500" :
-                                  (project.progress || 0) > 40 ? "bg-amber-500" : "bg-sky-500"
-                                )} 
-                                style={{ width: `${project.progress || 0}%` }}
-                              />
-                            </div>
-                          </div>
+                          <span className="text-[12px] font-mono font-black text-slate-700 dark:text-slate-300">
+                            {project.progress || 0}%
+                          </span>
                         </TableCell>
 
                         <TableCell className="text-center h-12 py-1">
-                          <span className={cn(
-                            "inline-flex items-center text-[9.5px] font-bold py-1 px-2.5 rounded-xl border leading-none",
-                            pStatus === 'completed' ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/25" :
-                            pStatus === 'active' ? "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25" :
-                            pStatus === 'suspended' ? "bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/25" :
-                            "bg-slate-100 text-slate-500 border-slate-200"
-                          )}>
-                            {pStatus === 'completed' && 'ب تەمامی'}
-                            {pStatus === 'active' && 'کارپێکری'}
-                            {pStatus === 'suspended' && 'وەستاندی'}
-                            {pStatus === 'not_started' && 'دەستپێنەکری'}
-                          </span>
+                          {pStatus === 'completed' ? (
+                            <span className="text-[12px] font-black text-emerald-600 dark:text-emerald-450">ب تەمامی</span>
+                          ) : pStatus === 'active' ? (
+                            <span className="text-[12px] font-black text-amber-500">کارپێکری</span>
+                          ) : pStatus === 'suspended' ? (
+                            <span className="text-[12px] font-black text-rose-500">وەستاندی</span>
+                          ) : (
+                            <span className="text-[12px] font-black text-slate-400">دەستپێنەکری</span>
+                          )}
                         </TableCell>
     
                         {(permissions.canEdit || permissions.canDelete) && (

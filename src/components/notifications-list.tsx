@@ -34,6 +34,13 @@ export function NotificationsList({
   muteLiveToasts,
   onToggleMuteLiveToasts
 }: NotificationsListProps) {
+  const [filter, setFilter] = React.useState<'all' | 'success' | 'warning' | 'error'>('all');
+
+  const filteredNotifications = React.useMemo(() => {
+    if (filter === 'all') return notifications;
+    return notifications.filter(n => n.type === filter);
+  }, [notifications, filter]);
+
   return (
     <DropdownMenu onOpenChange={(open) => open && onMarkAsRead()}>
       <DropdownMenuTrigger asChild>
@@ -53,8 +60,8 @@ export function NotificationsList({
                 <Bell className="h-5 w-5 text-primary" />
              </div>
              <div className="text-right">
-               <h3 className="font-display font-bold text-sm text-foreground uppercase tracking-tight">ئاگەهدارکرن</h3>
-               <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-0.5">دوماهیک چالاکیێن سیستەمی</p>
+                <h3 className="font-display font-bold text-sm text-foreground uppercase tracking-tight">ئاگەهدارکرن</h3>
+                <p className="text-[10px] text-muted-foreground font-black uppercase tracking-widest mt-0.5">دوماهیک چالاکیێن سیستەمی</p>
              </div>
           </div>
           {unreadCount > 0 && (
@@ -91,20 +98,58 @@ export function NotificationsList({
             </label>
           </div>
         </div>
+
+        {/* Premium Notification Filtering tabs */}
+        <div className="px-5 py-2.5 bg-slate-50/60 dark:bg-slate-900/40 border-b border-border flex items-center justify-start gap-1.5 overflow-x-auto no-scrollbar shrink-0" dir="rtl">
+          {[
+            { id: 'all', label: 'هەمی', count: notifications.length },
+            { id: 'success', label: 'سەرکەفتی', count: notifications.filter(n => n.type === 'success').length },
+            { id: 'warning', label: 'گەهدارکرن', count: notifications.filter(n => n.type === 'warning').length },
+            { id: 'error', label: 'خەلەتی', count: notifications.filter(n => n.type === 'error').length },
+          ].map((item) => {
+            const isActive = filter === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  e.preventDefault();
+                  setFilter(item.id as any);
+                }}
+                className={cn(
+                  "px-3 py-1.5 rounded-xl text-[10px] font-black border transition-all duration-200 cursor-pointer flex items-center gap-1.5 select-none shrink-0",
+                  isActive
+                    ? "bg-primary text-primary-foreground border-primary shadow-xs"
+                    : "bg-white dark:bg-slate-900 text-muted-foreground border-border/50 hover:bg-slate-50 dark:hover:bg-slate-850 hover:text-foreground"
+                )}
+              >
+                <span>{item.label}</span>
+                {item.count > 0 && (
+                  <span className={cn(
+                    "text-[8.5px] font-black px-1.5 py-0.2 rounded-md",
+                    isActive ? "bg-white/20 text-white" : "bg-muted text-muted-foreground"
+                  )}>
+                    {item.count}
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
         
         <div className="max-h-[480px] overflow-y-auto modern-scrollbar p-3 space-y-2 bg-background/20">
-          {notifications.length === 0 ? (
+          {filteredNotifications.length === 0 ? (
             <div className="p-16 text-center space-y-4">
-              <div className="h-24 w-24 rounded-3xl bg-muted flex items-center justify-center mx-auto opacity-40">
-                <Bell className="h-12 w-12 text-muted-foreground" />
+              <div className="h-16 w-16 rounded-2xl bg-muted flex items-center justify-center mx-auto opacity-40">
+                <Bell className="h-8 w-8 text-muted-foreground" />
               </div>
-              <div className="space-y-1 text-right">
+              <div className="space-y-1 text-center">
                 <p className="text-sm font-bold text-foreground">چ ئاگەهدارکرن نینن</p>
-                <p className="text-[11px] text-muted-foreground">هەمی تشت یێ ب رێکوپێکی یە</p>
+                <p className="text-[11px] text-muted-foreground">چ ئاگەهدارکرنێن ئەڤی جۆری نەهاتنە دیتن</p>
               </div>
             </div>
           ) : (
-            notifications.map((n) => (
+            filteredNotifications.map((n) => (
               <div 
                 key={n.id} 
                 className={cn(

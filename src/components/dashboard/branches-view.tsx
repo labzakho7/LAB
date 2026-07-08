@@ -216,52 +216,42 @@ export function BranchesView({ currentUserProfile }: { currentUserProfile: any }
                 setNewBranch({ code: '', name: '', location: '', phone: '', email: '', manager: '', status: 'active' });
                 setIsDialogOpen(true);
               }}
-              className="h-11 rounded-xl px-5.5 font-black text-[12px] gap-2 bg-primary hover:bg-primary/95 text-white shadow-md shadow-primary/15 hover:scale-[1.02] active:scale-95 transition-all cursor-pointer"
+              className="h-11 rounded-xl px-5 font-black text-xs gap-1.5 bg-primary hover:bg-primary/95 text-white shadow-sm active:scale-95 transition-all cursor-pointer border-none"
             >
-              <Plus className="h-4.5 w-4.5 stroke-[2.5px]" />
+              <Plus className="h-4 w-4" />
               زێدەکرنا لقی
             </Button>
           )}
         </div>
       </div>
 
-      {/* SECTION 2: Branch Overview Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-2.5 shrink-0">
+      {/* SECTION 2: Clean and Simple Metric Cards Area */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4 shrink-0">
         {[
-          { label: 'کۆما لقان', value: totalBranchesCount.toLocaleString(), sub: 'لق', icon: MapPin, color: 'sky', bg: 'bg-sky-500/10 dark:bg-sky-500/20', text: 'text-sky-600 dark:text-sky-400', glow: 'shadow-sky-500/5' },
-          { label: 'لقێن چالاک', value: activeBranchesCount.toLocaleString(), sub: 'چالاک', icon: ShieldCheck, color: 'emerald', bg: 'bg-emerald-500/10 dark:bg-emerald-500/20', text: 'text-emerald-600 dark:text-emerald-400', glow: 'shadow-emerald-500/5' },
-          { label: 'لقێن نەچالاک', value: inactiveBranchesCount.toLocaleString(), sub: 'نەچالاک', icon: Trash2, color: 'rose', bg: 'bg-rose-500/10 dark:bg-rose-500/20', text: 'text-rose-600 dark:text-rose-400', glow: 'shadow-rose-500/5' },
-          { label: 'رێڤەبەرێن لقان', value: managersCount.toLocaleString(), sub: 'رێڤەبەر', icon: User, color: 'indigo', bg: 'bg-indigo-500/10 dark:bg-indigo-500/20', text: 'text-indigo-600 dark:text-indigo-400', glow: 'shadow-indigo-500/5' },
+          { label: 'کۆما لقان', value: totalBranchesCount.toLocaleString(), sub: 'لق', icon: MapPin, bg: 'bg-sky-500/10 text-sky-600 dark:text-sky-400' },
+          { label: 'لقێن چالاک', value: activeBranchesCount.toLocaleString(), sub: 'چالاک', icon: ShieldCheck, bg: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-450' },
+          { label: 'لقێن نەچالاک', value: inactiveBranchesCount.toLocaleString(), sub: 'نەچالاک', icon: Trash2, bg: 'bg-rose-500/10 text-rose-600 dark:text-rose-450' },
+          { label: 'رێڤەبەرێن لقان', value: managersCount.toLocaleString(), sub: 'رێڤەبەر', icon: User, bg: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400' },
         ].map((item, idx) => (
-          <div
+          <motion.div
             key={idx}
-            className={cn(
-              "relative bg-white dark:bg-slate-900 border border-slate-200/50 dark:border-slate-800/80 rounded-2xl p-2.5 py-2 flex items-center gap-3 transition-all duration-300 overflow-hidden min-h-[64px] h-auto hover:-translate-y-1 hover:shadow-[0_8px_30px_rgb(0,0,0,0.04)]",
-              item.glow
-            )}
+            whileHover={{ y: -2 }}
+            className="bg-white dark:bg-slate-900 border border-slate-200/50 dark:border-slate-800/80 rounded-xl p-4 flex items-center justify-between gap-4 shadow-sm"
           >
-            <div className={cn("absolute bottom-0 left-0 right-0 h-1", 
-              item.color === 'emerald' ? "bg-emerald-500" :
-              item.color === 'sky' ? "bg-sky-500" :
-              item.color === 'rose' ? "bg-rose-500" : "bg-indigo-500"
-            )} />
-
+            <div className="text-right space-y-1 flex-1 min-w-0">
+              <h4 className="text-slate-400 dark:text-slate-500 font-bold text-[11px] uppercase tracking-wide truncate">{item.label}</h4>
+              <div className="text-base font-black text-slate-900 dark:text-white tracking-tight leading-none font-sans flex items-baseline gap-1">
+                <span>{item.value}</span>
+                <span className="text-[10px] font-bold text-slate-400">{item.sub}</span>
+              </div>
+            </div>
             <div className={cn(
-              "h-9 w-9 rounded-xl flex items-center justify-center transition-all duration-300 shrink-0",
-              item.bg,
-              item.text
+              "h-10 w-10 rounded-xl flex items-center justify-center shrink-0",
+              item.bg
             )}>
               <item.icon className="h-4.5 w-4.5" />
             </div>
-            
-            <div className="space-y-1 min-w-0 text-right flex-1">
-              <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 block leading-none">{item.label}</span>
-              <div className="flex items-baseline justify-start gap-1">
-                <span className="text-base font-black text-slate-800 dark:text-slate-100 tracking-tight leading-none truncate">{item.value}</span>
-                <span className="text-[9px] font-bold text-slate-400 dark:text-slate-500 leading-none">{item.sub}</span>
-              </div>
-            </div>
-          </div>
+          </motion.div>
         ))}
       </div>
 
@@ -424,9 +414,9 @@ export function BranchesView({ currentUserProfile }: { currentUserProfile: any }
                     </TableCell>
 
                     <TableCell className="h-12 py-1">
-                      <div className="inline-block px-3 py-1 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800 text-[11px] font-mono font-bold text-primary">
+                      <span className="text-[12px] font-mono font-black text-primary">
                         {b.code || 'BR-00'}
-                      </div>
+                      </span>
                     </TableCell>
 
                     <TableCell className="h-12 py-1 text-right text-[13px] font-semibold text-foreground">
@@ -445,48 +435,39 @@ export function BranchesView({ currentUserProfile }: { currentUserProfile: any }
                     </TableCell>
 
                     <TableCell className="text-center h-12 py-1">
-                      <div className="flex justify-center">
-                        <span className={cn(
-                          "text-[10px] font-bold px-2.5 py-1 rounded-lg border flex items-center gap-1.5 shadow-sm",
-                          b.status === 'active' 
-                            ? "bg-emerald-50 dark:bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-100 dark:border-emerald-500/20" 
-                            : "bg-rose-50 dark:bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-100 dark:border-rose-500/20"
-                        )}>
-                          <div className={cn("h-1.5 w-1.5 rounded-full", b.status === 'active' ? "bg-emerald-500" : "bg-rose-500")} />
-                          {b.status === 'active' ? 'چالاک' : 'نەچالاک'}
-                        </span>
-                      </div>
+                      {b.status === 'active' ? (
+                        <span className="text-[12px] font-black text-emerald-600 dark:text-emerald-450">چالاک</span>
+                      ) : (
+                        <span className="text-[12px] font-black text-rose-500">نەچالاک</span>
+                      )}
                     </TableCell>
 
                     {(permissions.canEdit || permissions.canDelete) && (
-                      <TableCell className="pl-6 text-left h-12 py-1">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800/60 flex items-center justify-center transition-colors">
-                              <MoreVertical className="h-4.5 w-4.5 text-slate-400 dark:text-slate-500" />
+                      <TableCell className="pl-6 text-left h-12 py-1" onClick={(e) => e.stopPropagation()}>
+                        <div className="flex items-center justify-start gap-1">
+                          {permissions.canEdit && (
+                            <Button
+                              onClick={() => openEditDialog(b)}
+                              variant="ghost"
+                              size="icon"
+                              className="h-7.5 w-7.5 rounded-lg text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/20 dark:text-indigo-400 transition-colors cursor-pointer border border-indigo-500/10"
+                              title="دەستکاریکرن"
+                            >
+                              <Pencil className="h-3 w-3" />
                             </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="start" className="rounded-xl p-1 min-w-[160px] shadow-lg border border-slate-100 dark:border-slate-800 bg-background" dir="rtl">
-                            {permissions.canEdit && (
-                              <DropdownMenuItem 
-                                onClick={() => openEditDialog(b)} 
-                                className="text-right justify-end gap-2.5 p-2 rounded-lg text-[12px] font-bold transition-colors cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-900"
-                              >
-                                <span>دەستکاریکرن</span>
-                                <Pencil className="h-4 w-4 opacity-70 shrink-0 text-slate-400" />
-                              </DropdownMenuItem>
-                            )}
-                            {permissions.canDelete && (
-                              <DropdownMenuItem 
-                                onClick={() => handleDeleteBranch(b.id)} 
-                                className="text-right justify-end gap-2.5 p-2 rounded-lg text-[12px] font-bold text-rose-500 transition-colors cursor-pointer hover:bg-rose-57/50 dark:hover:bg-rose-950/20"
-                              >
-                                <span>ژێبرن</span>
-                                <Trash2 className="h-4 w-4 opacity-70 shrink-0 text-rose-500" />
-                              </DropdownMenuItem>
-                            )}
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                          )}
+                          {permissions.canDelete && (
+                            <Button
+                              onClick={() => handleDeleteBranch(b.id)}
+                              variant="ghost"
+                              size="icon"
+                              className="h-7.5 w-7.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/20 dark:text-rose-400 transition-colors cursor-pointer border border-rose-500/10"
+                              title="ژێبرن"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </Button>
+                          )}
+                        </div>
                       </TableCell>
                     )}
                   </TableRow>

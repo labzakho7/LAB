@@ -197,18 +197,14 @@ export function TestsView({ currentUserProfile }: { currentUserProfile: any }) {
   return (
     <div className="flex-1 flex flex-col h-full overflow-hidden p-2.5 lg:p-4 bg-[#f8fafc] dark:bg-slate-950 text-slate-800 transition-colors duration-300" dir="rtl">
       
-      {/* SECTION 1: Futuristic page header card banner */}
-      <div className="bg-white/80 dark:bg-slate-900/85 backdrop-blur-md border border-slate-200/50 dark:border-slate-800/85 rounded-3xl p-5 md:p-6 shadow-[0_4px_20px_rgba(0,0,0,0.015)] flex flex-col xl:flex-row xl:items-center justify-between gap-5 mb-5 shrink-0 relative overflow-hidden" dir="rtl">
-        {/* Subtle decorative background glow blobs */}
-        <div className="absolute top-0 left-0 w-32 h-32 bg-primary/8 rounded-full blur-2xl pointer-events-none" />
-        <div className="absolute bottom-0 right-0 w-32 h-32 bg-indigo-500/8 rounded-full blur-2xl pointer-events-none" />
-        
-        <div className="space-y-1.5 text-right flex-1 relative z-10">
-          <h2 className="text-2xl font-black text-slate-900 dark:text-slate-50 tracking-tight flex items-center gap-2.5">
-            <FlaskConical className="h-6.5 w-6.5 text-primary shrink-0 animate-pulse" />
+      {/* SECTION 1: Clean page header card */}
+      <div className="bg-white dark:bg-slate-900 border border-slate-200/50 dark:border-slate-800/80 rounded-2xl p-5 flex flex-col xl:flex-row xl:items-center justify-between gap-5 mb-5 shrink-0" dir="rtl">
+        <div className="space-y-1 text-right flex-1">
+          <h2 className="text-xl font-black text-slate-900 dark:text-slate-50 tracking-tight flex items-center gap-2">
+            <FlaskConical className="h-5 w-5 text-primary shrink-0" />
             <span>بەرێوبەریا تێستێن تاقیگەهێ</span>
           </h2>
-          <div className="flex items-center gap-1.5 text-[11px] sm:text-xs font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">
+          <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
             <span>سەرەکی</span>
             <span className="opacity-40 font-normal">/</span>
             <span>رێکخستن</span>
@@ -218,25 +214,25 @@ export function TestsView({ currentUserProfile }: { currentUserProfile: any }) {
         </div>
 
         {/* Controls */}
-        <div className="flex items-center gap-3 md:gap-4 flex-wrap relative z-10">
+        <div className="flex items-center gap-3 flex-wrap">
           {/* Custom Search Box */}
           <div className="relative group w-full sm:w-[220px]">
-            <Search className="absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 dark:text-slate-500 group-focus-within:text-indigo-500 group-focus-within:scale-110 transition-all duration-250 pointer-events-none" />
+            <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 dark:text-slate-500 pointer-events-none" />
             <Input
               placeholder="گەڕیان ب ناڤ..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="h-11.5 pr-10 pl-4 w-full rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/80 text-[13px] font-black text-right shadow-[0_2px_8px_rgba(0,0,0,0.015)] focus:border-indigo-550/40 focus:ring-4 focus:ring-indigo-500/10 transition-all duration-200 outline-none"
+              className="h-11 pr-9 pl-4 w-full rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/80 text-[13px] font-bold text-right shadow-[0_1px_3px_rgba(0,0,0,0.02)] focus:border-primary/40 focus:ring-4 focus:ring-primary/10 transition-all outline-none"
               dir="rtl"
             />
           </div>
 
           {/* Department Filter Selector */}
-          <div className="relative group w-full sm:w-[180px]">
+          <div className="relative w-full sm:w-[180px]">
             <select
               value={filterDeptId}
               onChange={(e) => setFilterDeptId(e.target.value)}
-              className="h-11.5 px-4 pl-10 w-full rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/80 text-[13px] font-black text-right shadow-[0_2px_8px_rgba(0,0,0,0.015)] focus:border-indigo-550/40 focus:ring-4 focus:ring-indigo-500/10 transition-all duration-200 outline-none appearance-none cursor-pointer"
+              className="h-11 px-4 pl-9 w-full rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/80 text-[13px] font-bold text-right shadow-[0_1px_3px_rgba(0,0,0,0.02)] focus:border-primary/40 focus:ring-4 focus:ring-primary/10 transition-all outline-none appearance-none cursor-pointer"
               dir="rtl"
             >
               <option value="all">هەمی هۆبە</option>
@@ -246,7 +242,7 @@ export function TestsView({ currentUserProfile }: { currentUserProfile: any }) {
                 </option>
               ))}
             </select>
-            <ChevronDown className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 dark:text-slate-500 pointer-events-none" />
+            <ChevronDown className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 dark:text-slate-500 pointer-events-none" />
           </div>
 
           {permissions.canCreate && (
@@ -256,63 +252,49 @@ export function TestsView({ currentUserProfile }: { currentUserProfile: any }) {
                 setNewTest({ testName: '', departmentId: '', departmentName: '', price: '', notes: '' });
                 setIsDialogOpen(true);
               }}
-              className="relative h-12 overflow-hidden rounded-2xl px-6.5 font-black text-[13.5px] gap-2.5 bg-gradient-to-r from-indigo-600 via-indigo-500 to-violet-600 hover:brightness-105 text-white shadow-[0_4px_20px_rgba(99,102,241,0.22)] dark:shadow-[0_4px_24px_rgba(99,102,241,0.15)] hover:scale-[1.02] active:scale-[0.98] transition-all duration-300 cursor-pointer border-none group"
+              className="h-11 rounded-xl px-5 font-black text-xs gap-1.5 bg-primary hover:bg-primary/95 text-white shadow-sm active:scale-95 transition-all cursor-pointer border-none"
             >
-              <div className="absolute inset-0 w-1/4 h-full bg-gradient-to-r from-transparent via-white/20 to-transparent -skew-x-12 -translate-x-full group-hover:translate-x-[350%] transition-transform duration-1000 ease-out" />
-              <span className="absolute -top-4 -right-4 w-12 h-12 bg-white/10 rounded-full blur-xl group-hover:scale-150 transition-transform duration-500" />
-              <div className="h-6 w-6 rounded-lg bg-white/15 dark:bg-slate-900/40 flex items-center justify-center text-white border border-white/10 shrink-0 group-hover:rotate-90 transition-transform duration-300">
-                <Plus className="h-4 w-4 stroke-[2.5]" />
-              </div>
-              <span className="relative z-10 leading-none">زێدەکرنا تێستەکێ نوو</span>
+              <Plus className="h-4 w-4" />
+              زێدەکرنا تێستەکی
             </Button>
           )}
         </div>
       </div>
 
-      {/* SECTION 2: Tests Overview Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-2.5 shrink-0">
+      {/* SECTION 2: Clean and Simple Metric Cards Area */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4 shrink-0">
         {[
-          { label: 'کۆما تێستێن تاقیگەهێ', value: totalTestsCount.toLocaleString(), sub: 'تێست', icon: FlaskConical, color: 'sky', bg: 'bg-sky-500/10 dark:bg-sky-500/20', text: 'text-sky-600 dark:text-sky-400', glow: 'shadow-sky-500/5' },
-          { label: 'تێکڕای بهایی', value: avgPrice.toLocaleString(), sub: 'دینار', icon: Activity, color: 'emerald', bg: 'bg-emerald-500/10 dark:bg-emerald-500/20', text: 'text-emerald-600 dark:text-emerald-400', glow: 'shadow-emerald-500/5' },
-          { label: 'گرانترین تێست', value: expensiveTest.testName, sub: `${expensiveTest.price?.toLocaleString() || 0} د.ع`, icon: Beaker, color: 'rose', bg: 'bg-rose-500/10 dark:bg-rose-500/20', text: 'text-rose-600 dark:text-rose-400', glow: 'shadow-rose-500/5', isStringValue: true },
-          { label: 'کۆما هۆبەیان', value: deptsCount.toLocaleString(), sub: 'هۆبە', icon: Layers, color: 'indigo', bg: 'bg-indigo-500/10 dark:bg-indigo-500/20', text: 'text-indigo-600 dark:text-indigo-400', glow: 'shadow-indigo-500/5' },
+          { label: 'کۆما تێستێن تاقیگەهێ', value: totalTestsCount.toLocaleString(), sub: 'تێست', icon: FlaskConical, bg: 'bg-sky-500/10 text-sky-600 dark:text-sky-400' },
+          { label: 'تێکڕای بهایی', value: avgPrice.toLocaleString(), sub: 'دینار', icon: Activity, bg: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-450' },
+          { label: 'گرانترین تێست', value: expensiveTest.testName, sub: `${expensiveTest.price?.toLocaleString() || 0} د.ع`, icon: Beaker, bg: 'bg-rose-500/10 text-rose-600 dark:text-rose-450', isStringValue: true },
+          { label: 'کۆما هۆبەیان', value: deptsCount.toLocaleString(), sub: 'هۆبە', icon: Layers, bg: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400' },
         ].map((item, idx) => (
-          <div
+          <motion.div
             key={idx}
-            className={cn(
-              "relative bg-white dark:bg-slate-900 border border-slate-200/50 dark:border-slate-800/80 rounded-2xl p-2.5 py-2 flex items-center gap-3 transition-all duration-300 overflow-hidden min-h-[64px] h-auto hover:-translate-y-1 hover:shadow-[0_8px_30px_rgb(0,0,0,0.04)]",
-              item.glow
-            )}
+            whileHover={{ y: -2 }}
+            className="bg-white dark:bg-slate-900 border border-slate-200/50 dark:border-slate-800/80 rounded-xl p-4 flex items-center justify-between gap-4 shadow-sm"
           >
-            <div className={cn("absolute bottom-0 left-0 right-0 h-1", 
-              item.color === 'emerald' ? "bg-emerald-500" :
-              item.color === 'sky' ? "bg-sky-500" :
-              item.color === 'rose' ? "bg-rose-500" : "bg-indigo-500"
-            )} />
-
-            <div className={cn(
-              "h-9 w-9 rounded-xl flex items-center justify-center transition-all duration-300 shrink-0",
-              item.bg,
-              item.text
-            )}>
-              <item.icon className="h-4.5 w-4.5" />
-            </div>
-            
-            <div className="space-y-1 min-w-0 text-right flex-1">
-              <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 block leading-none">{item.label}</span>
-              <div className="flex items-baseline justify-start gap-1">
+            <div className="text-right space-y-1 flex-1 min-w-0">
+              <h4 className="text-slate-400 dark:text-slate-500 font-bold text-[11px] uppercase tracking-wide truncate">{item.label}</h4>
+              <div className="text-base font-black text-slate-900 dark:text-white tracking-tight leading-none font-sans flex items-baseline gap-1">
                 <span className={cn(
                   "font-black text-slate-800 dark:text-slate-100 tracking-tight leading-none truncate",
                   item.isStringValue ? "text-xs" : "text-base"
                 )}>{item.value}</span>
                 {item.isStringValue ? (
-                  <span className="text-[9px] font-bold text-rose-500 leading-none truncate block max-w-[80px]">{item.sub}</span>
+                  <span className="text-[10px] font-bold text-rose-500 leading-none truncate block max-w-[80px]">{item.sub}</span>
                 ) : (
-                  <span className="text-[9px] font-bold text-slate-400 dark:text-slate-500 leading-none">{item.sub}</span>
+                  <span className="text-[10px] font-bold text-slate-400">{item.sub}</span>
                 )}
               </div>
             </div>
-          </div>
+            <div className={cn(
+              "h-10 w-10 rounded-xl flex items-center justify-center shrink-0",
+              item.bg
+            )}>
+              <item.icon className="h-4.5 w-4.5" />
+            </div>
+          </motion.div>
         ))}
       </div>
 
@@ -470,50 +452,45 @@ export function TestsView({ currentUserProfile }: { currentUserProfile: any }) {
                     </TableCell>
 
                     <TableCell className="text-center h-12 py-1">
-                      <div className="flex justify-center">
-                        <span className="inline-block px-3 py-1 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800 text-[11px] font-bold text-primary">
-                          {test.departmentName || 'دیار نەکریە'}
-                        </span>
-                      </div>
+                      <span className="text-[12px] font-semibold text-slate-700 dark:text-slate-300">
+                        {test.departmentName || 'دیار نەکریە'}
+                      </span>
                     </TableCell>
 
                     <TableCell className="text-right text-xs text-slate-500 h-12 py-1">
                       {test.notes || 'تێبینی نەهاتینە تۆمارکرن'}
                     </TableCell>
 
-                    <TableCell className="text-center h-12 py-1 select-none font-semibold text-slate-700 dark:text-slate-300 text-xs tabular-nums">
-                      {(test.price || 0).toLocaleString()} د.ع
+                    <TableCell className="text-center h-12 py-1 select-none font-bold text-slate-700 dark:text-slate-300 text-[12px] tabular-nums">
+                      {(test.price || 0).toLocaleString()} <span className="text-[10px] font-normal text-muted-foreground">د.ع</span>
                     </TableCell>
 
                     {(permissions.canEdit || permissions.canDelete) && (
-                      <TableCell className="pl-6 text-left h-12 py-1">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800/60 flex items-center justify-center transition-colors">
-                              <MoreVertical className="h-4.5 w-4.5 text-slate-400 dark:text-slate-500" />
+                      <TableCell className="pl-6 text-left h-12 py-1" onClick={(e) => e.stopPropagation()}>
+                        <div className="flex items-center justify-start gap-1">
+                          {permissions.canEdit && (
+                            <Button
+                              onClick={() => openEditDialog(test)}
+                              variant="ghost"
+                              size="icon"
+                              className="h-7.5 w-7.5 rounded-lg text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/20 dark:text-indigo-400 transition-colors cursor-pointer border border-indigo-500/10"
+                              title="دەستکاریکرن"
+                            >
+                              <Pencil className="h-3 w-3" />
                             </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="start" className="rounded-xl p-1 min-w-[160px] shadow-lg border border-slate-100 dark:border-slate-800 bg-background" dir="rtl">
-                            {permissions.canEdit && (
-                              <DropdownMenuItem 
-                                onClick={() => openEditDialog(test)} 
-                                className="text-right justify-end gap-2.5 p-2 rounded-lg text-[12px] font-bold transition-colors cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-900"
-                              >
-                                <span>دەستکاریکرن</span>
-                                <Pencil className="h-4 w-4 opacity-70 shrink-0 text-slate-400" />
-                              </DropdownMenuItem>
-                            )}
-                            {permissions.canDelete && (
-                              <DropdownMenuItem 
-                                onClick={() => handleDeleteTest(test.id)} 
-                                className="text-right justify-end gap-2.5 p-2 rounded-lg text-[12px] font-bold text-rose-500 transition-colors cursor-pointer hover:bg-rose-50/50 dark:hover:bg-rose-950/20"
-                              >
-                                <span>ژێبرن</span>
-                                <Trash2 className="h-4 w-4 opacity-70 shrink-0 text-rose-500" />
-                              </DropdownMenuItem>
-                            )}
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                          )}
+                          {permissions.canDelete && (
+                            <Button
+                              onClick={() => handleDeleteTest(test.id)}
+                              variant="ghost"
+                              size="icon"
+                              className="h-7.5 w-7.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/20 dark:text-rose-400 transition-colors cursor-pointer border border-rose-500/10"
+                              title="ژێبرن"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </Button>
+                          )}
+                        </div>
                       </TableCell>
                     )}
                   </TableRow>

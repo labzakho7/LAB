@@ -63,17 +63,18 @@ const isCubeTest = (testName?: string, departmentName?: string) => {
   const dName = (departmentName || '').toLowerCase();
   const tName = (testName || '').toLowerCase();
   
-  const isConcreteDept = dName.includes('كونكریت') || 
-                         dName.includes('كۆنكریت') || 
-                         dName.includes('کۆنکریت') || 
-                         dName.includes('concrete');
-                         
   const isCubeType = tName.includes('مکعب') || 
                      tName.includes('مكعب') || 
                      tName.includes('cube') || 
-                     tName.includes('cubes');
+                     tName.includes('cubes') ||
+                     tName.includes('قالب') ||
+                     dName.includes('مکعب') ||
+                     dName.includes('مكعب') ||
+                     dName.includes('cube') ||
+                     dName.includes('cubes') ||
+                     dName.includes('قالب');
                      
-  return isConcreteDept && isCubeType;
+  return isCubeType;
 };
 
 const getSampleDelayInfo = (sample: Sample) => {

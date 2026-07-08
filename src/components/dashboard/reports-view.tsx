@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogTitle } from "../../../components/ui/dialo
 import { Label } from "../../../components/ui/label";
 import { motion, AnimatePresence } from "motion/react";
 import { cn, isZakhoBranch, downloadReportFile, openReportInNewTab, getSafePreviewUrl, numberToKurdishWords } from "@/lib/utils";
+import { addQrCodeToPdf } from '../../lib/pdf-utils';
 import { 
   FileText, 
   Search, 
@@ -64,17 +65,18 @@ const isCubeTest = (testName?: string, departmentName?: string) => {
   const dName = (departmentName || '').toLowerCase();
   const tName = (testName || '').toLowerCase();
   
-  const isConcreteDept = dName.includes('كونكریت') || 
-                         dName.includes('كۆنكریت') || 
-                         dName.includes('کۆنکریت') || 
-                         dName.includes('concrete');
-                         
   const isCubeType = tName.includes('مکعب') || 
                      tName.includes('مكعب') || 
                      tName.includes('cube') || 
-                     tName.includes('cubes');
+                     tName.includes('cubes') ||
+                     tName.includes('قالب') ||
+                     dName.includes('مکعب') ||
+                     dName.includes('مكعب') ||
+                     dName.includes('cube') ||
+                     dName.includes('cubes') ||
+                     dName.includes('قالب');
                      
-  return isConcreteDept && isCubeType;
+  return isCubeType;
 };
 
 export function ReportsView({ currentUserProfile, onNavigate }: { currentUserProfile: any, onNavigate: (tab: string) => void }) {
@@ -113,6 +115,7 @@ export function ReportsView({ currentUserProfile, onNavigate }: { currentUserPro
   const [foundSample, setFoundSample] = useState<any | null>(null);
   const [duplicateError, setDuplicateError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [pdfMode, setPdfMode] = useState<'file' | 'url'>('file');
   const [newReport, setNewReport] = useState({
     pdfUrl: '',
     verifiedBy: '',
@@ -490,6 +493,7 @@ export function ReportsView({ currentUserProfile, onNavigate }: { currentUserPro
     setEditingReport(null);
     setNewReport({ pdfUrl: '', verifiedBy: '', note: '' });
     setIsDragging(false);
+    setPdfMode('file');
   };
 
   const handleSearchSample = (codeOverride?: string) => {
@@ -549,10 +553,17 @@ export function ReportsView({ currentUserProfile, onNavigate }: { currentUserPro
           });
       const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=${encodeURIComponent(qrTextData)}`;
 
+      // Embed QR code directly into PDF file if it is a local upload
+      let finalPdfUrl = newReport.pdfUrl;
+      if (newReport.pdfUrl.startsWith('data:application/pdf;base64,')) {
+        finalPdfUrl = await addQrCodeToPdf(newReport.pdfUrl, qrTextData);
+      }
+
       await updateDoc(doc(db, 'samples', foundSample.id), {
         status: 'completed', // automatically complete/archive since it's paid and report is uploaded!
         report: {
           ...newReport,
+          pdfUrl: finalPdfUrl,
           qrCode: qrUrl,
           uploadedAt: new Date().toISOString(),
           uploadedBy: auth.currentUser?.email
@@ -683,10 +694,8 @@ export function ReportsView({ currentUserProfile, onNavigate }: { currentUserPro
             <tr style="border-bottom: 1px solid #e2e8f0; background-color: #ffffff;"> \
               <td style="padding: 10px; font-size: 10.5px; font-weight: bold; color: #64748b; text-align: center; border: 1px solid #e2e8f0; font-family: monospace;">' + (index + 1) + '</td> \
               <td style="padding: 10px; font-size: 11.5px; font-weight: 900; color: #0f172a; border: 1px solid #e2e8f0; direction: ltr; text-align: right; font-family: monospace;">' + labCodeDisplay + '</td> \
-              <td style="padding: 10px; border: 1px solid #e2e8f0;"> \
-                <p style="font-size: 11.5px; font-weight: bold; color: #0f172a; margin: 0; line-height: 1.3;">' + (item.companyName || '---') + '</p> \
-                <p style="font-size: 9.5px; font-weight: 500; color: #64748b; margin: 2px 0 0 0; line-height: 1.1;">' + (item.projectName || '---') + '</p> \
-              </td> \
+              <td style="padding: 10px; font-size: 11px; font-weight: bold; color: #334155; border: 1px solid #e2e8f0;">' + (item.companyName || '---') + '</td> \
+              <td style="padding: 10px; font-size: 10px; color: #64748b; border: 1px solid #e2e8f0;">' + (item.projectName || '---') + '</td> \
               <td style="padding: 10px; font-size: 10.5px; font-weight: bold; color: #334155; border: 1px solid #e2e8f0;">' + (item.testName || '---') + '</td> \
               <td style="padding: 10px; font-size: 10.5px; border: 1px solid #e2e8f0; font-family: monospace; text-align: right;">' + (item.receivedDate || '---') + '</td> \
               <td style="padding: 10px; text-align: center; border: 1px solid #e2e8f0;"> \
@@ -707,62 +716,72 @@ export function ReportsView({ currentUserProfile, onNavigate }: { currentUserPro
         }).join('');
 
         printContainer.innerHTML = ' \
-          <div style="width: 100%; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px; box-sizing: border-box; background-color: #ffffff;"> \
-             \
+          <div style="width: 100%; border: 1px solid #cbd5e1; border-radius: 16px; padding: 28px; box-sizing: border-box; background-color: #ffffff; position: relative; font-family: \'Vazirmatn\', \'Inter\', sans-serif;"> \
+            \
+            <!-- Kurdish Flag Colors Top Border Accent --> \
+            <div style="display: flex; height: 4px; width: 100%; margin-top: -28px; margin-left: -28px; margin-right: -28px; border-top-left-radius: 16px; border-top-right-radius: 16px; overflow: hidden; margin-bottom: 24px;"> \
+              <div style="flex: 1; background-color: #e31e24;"></div> \
+              <div style="flex: 1; background-color: #fdb913;"></div> \
+              <div style="flex: 1; background-color: #00a14b;"></div> \
+            </div> \
+            \
             <!-- Header Banner --> \
-            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #10b981; padding-bottom: 16px; margin-bottom: 20px;"> \
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #0f172a; padding-bottom: 18px; margin-bottom: 22px;"> \
               <div style="display: flex; align-items: center; gap: 16px;"> \
-                <img src="/images/logo26.png" style="height: 64px; width: 64px; object-fit: contain;" alt="Logo" onerror="this.src=\'/images/logo-1.png\'" /> \
+                <div style="border: 1px solid #e2e8f0; padding: 4px; border-radius: 12px; background-color: #f8fafc; box-shadow: 0 1px 3px rgba(0,0,0,0.05);"> \
+                  <img src="/images/logo26.png" style="height: 68px; width: 68px; object-fit: contain;" alt="Logo" onerror="this.src=\'/images/logo-1.png\'" /> \
+                </div> \
                 <div style="text-align: right;"> \
-                  <h1 style="font-size: 18px; font-weight: 900; color: #1e293b; margin: 0; line-height: 1.2;">' + curLabName + '</h1> \
-                  <p style="font-size: 11px; font-weight: 700; color: #64748b; margin: 4px 0 0 0;">ڕاپۆرتا کورتکریا دۆسیێن تاقیگەهێ / Lab Reports Summary</p> \
+                  <h1 style="font-size: 19px; font-weight: 900; color: #0f172a; margin: 0; line-height: 1.2;">' + curLabName + '</h1> \
+                  <p style="font-size: 11px; font-weight: bold; color: #475569; margin: 4px 0 0 0; letter-spacing: 0.5px;">ڕاپۆرتا کورتکریا دۆسیێن تاقیگەهێ / Laboratory Materials Reports Summary</p> \
                 </div> \
               </div> \
-              <div style="text-align: left; font-size: 10px; color: #64748b; line-height: 1.5; direction: ltr;"> \
-                <p style="margin: 0; font-weight: bold; text-align: right;">ڕێکەفت: ' + new Date().toLocaleDateString('ku-IQ', { year: 'numeric', month: 'long', day: 'numeric' }) + '</p> \
-                <p style="margin: 2px 0 0 0; font-weight: bold; font-family: monospace; text-align: right;">Time: ' + new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) + '</p> \
-                <p style="margin: 2px 0 0 0; font-weight: bold; text-align: right; direction: rtl;">مۆبایل: ' + curPhone + '</p> \
+              <div style="text-align: left; font-size: 10px; color: #64748b; line-height: 1.6; direction: ltr;"> \
+                <p style="margin: 0; font-weight: bold; text-align: right; color: #0f172a;">ڕێکەفت: ' + new Date().toLocaleDateString('ku-IQ', { year: 'numeric', month: 'long', day: 'numeric' }) + '</p> \
+                <p style="margin: 2px 0 0 0; font-weight: bold; font-family: monospace; text-align: right; color: #475569;">Time: ' + new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) + '</p> \
+                <p style="margin: 2px 0 0 0; font-weight: bold; text-align: right; direction: rtl; color: #0f172a;">مۆبایل: <span style="font-family: monospace;">' + curPhone + '</span></p> \
               </div> \
             </div> \
              \
             <!-- Report Title and Context --> \
-            <div style="text-align: center; margin-bottom: 20px;"> \
-              <h2 style="font-size: 15px; font-weight: 900; color: #059669; text-decoration: underline; margin: 0;">کورتیا لایستێ ڕاپۆرتێن پشکنینان (Tests Reports Summary List)</h2> \
+            <div style="text-align: center; margin-bottom: 24px; position: relative;"> \
+              <h2 style="font-size: 16px; font-weight: 900; color: #0f172a; margin: 0; display: inline-block; padding: 4px 16px; border-bottom: 2px solid #d97706; text-transform: uppercase; letter-spacing: 0.5px;">کورتیا لایستێ ڕاپۆرتێن پشکنینان (Tests Reports Summary List)</h2> \
               ' + filterDescription + ' \
             </div> \
- \
-            <!-- KPI Summary Cards --> \
-            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 20px;"> \
-              <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px; text-align: center;"> \
-                <p style="font-size: 10px; font-weight: bold; color: #64748b; margin: 0;">کۆملا دۆسیان (Total Samples)</p> \
-                <h3 style="font-size: 16px; font-weight: 900; color: #0f172a; margin: 4px 0 0 0;">' + totalCount + '</h3> \
+  \
+            <!-- KPI Summary Cards with Premium SaaS Left Border styling --> \
+            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px;"> \
+              <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-left: 4px solid #64748b; border-radius: 12px; padding: 12px 14px; text-align: center; box-shadow: 0 1px 2px rgba(0,0,0,0.02);"> \
+                <p style="font-size: 10px; font-weight: 800; color: #64748b; margin: 0; text-transform: uppercase;">کۆملا دۆسیان (Total Samples)</p> \
+                <h3 style="font-size: 18px; font-weight: 900; color: #0f172a; margin: 4px 0 0 0; font-family: monospace;">' + totalCount + '</h3> \
               </div> \
-              <div style="background-color: #ecfdf5; border: 1px solid #d1fae5; border-radius: 8px; padding: 10px; text-align: center;"> \
-                <p style="font-size: 10px; font-weight: bold; color: #065f46; margin: 0;">ڕاپۆرتێن بارکری (Uploaded Reports)</p> \
-                <h3 style="font-size: 16px; font-weight: 900; color: #047857; margin: 4px 0 0 0;">' + uploadedCount + '</h3> \
+              <div style="background-color: #ecfdf5; border: 1px solid #d1fae5; border-left: 4px solid #10b981; border-radius: 12px; padding: 12px 14px; text-align: center; box-shadow: 0 1px 2px rgba(0,0,0,0.02);"> \
+                <p style="font-size: 10px; font-weight: 800; color: #065f46; margin: 0; text-transform: uppercase;">ڕاپۆرتێن بارکری (Uploaded Reports)</p> \
+                <h3 style="font-size: 18px; font-weight: 900; color: #047857; margin: 4px 0 0 0; font-family: monospace;">' + uploadedCount + '</h3> \
               </div> \
-              <div style="background-color: #fffbeb; border: 1px solid #fef3c7; border-radius: 8px; padding: 10px; text-align: center;"> \
-                <p style="font-size: 10px; font-weight: bold; color: #92400e; margin: 0;">پێشەکیا پارەدانی (Paid Samples)</p> \
-                <h3 style="font-size: 16px; font-weight: 900; color: #d97706; margin: 4px 0 0 0;">' + paidCount + '</h3> \
+              <div style="background-color: #fffbeb; border: 1px solid #fef3c7; border-left: 4px solid #f59e0b; border-radius: 12px; padding: 12px 14px; text-align: center; box-shadow: 0 1px 2px rgba(0,0,0,0.02);"> \
+                <p style="font-size: 10px; font-weight: 800; color: #92400e; margin: 0; text-transform: uppercase;">پێشەکیا پارەدانی (Paid Samples)</p> \
+                <h3 style="font-size: 18px; font-weight: 900; color: #d97706; margin: 4px 0 0 0; font-family: monospace;">' + paidCount + '</h3> \
               </div> \
-              <div style="background-color: #fef2f2; border: 1px solid #fee2e2; border-radius: 8px; padding: 10px; text-align: center;"> \
-                <p style="font-size: 10px; font-weight: bold; color: #991b1b; margin: 0;">فایلێن مایی (Unrecorded/Unpaid)</p> \
-                <h3 style="font-size: 16px; font-weight: 900; color: #b91c1c; margin: 4px 0 0 0;">' + unpaidCount + '</h3> \
+              <div style="background-color: #fef2f2; border: 1px solid #fee2e2; border-left: 4px solid #ef4444; border-radius: 12px; padding: 12px 14px; text-align: center; box-shadow: 0 1px 2px rgba(0,0,0,0.02);"> \
+                <p style="font-size: 10px; font-weight: 800; color: #991b1b; margin: 0; text-transform: uppercase;">فایلێن مایی (Unrecorded/Unpaid)</p> \
+                <h3 style="font-size: 18px; font-weight: 900; color: #b91c1c; margin: 4px 0 0 0; font-family: monospace;">' + unpaidCount + '</h3> \
               </div> \
             </div> \
              \
-            <!-- Table --> \
-            <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px; direction: rtl; text-align: right;"> \
+            <!-- Table with Dark Slate Headers and alternating backgrounds --> \
+            <table style="width: 100%; border-collapse: separate; border-spacing: 0; margin-bottom: 24px; direction: rtl; text-align: right; border: 1px solid #cbd5e1; border-radius: 10px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.02);"> \
               <thead> \
-                <tr style="background-color: #059669; color: #ffffff;"> \
-                  <th style="padding: 10px; font-size: 11px; font-weight: 900; border: 1px solid #059669; text-align: center; width: 40px;">#</th> \
-                  <th style="padding: 10px; font-size: 11px; font-weight: 900; border: 1px solid #059669; text-align: right; width: 140px;">کۆدێ تاقیگەهێ</th> \
-                  <th style="padding: 10px; font-size: 11px; font-weight: 900; border: 1px solid #059669; text-align: right;">کۆمپانیا & پڕۆژە</th> \
-                  <th style="padding: 10px; font-size: 11px; font-weight: 900; border: 1px solid #059669; text-align: right; width: 180px;">جۆرێ تێستی</th> \
-                  <th style="padding: 10px; font-size: 11px; font-weight: 900; border: 1px solid #059669; text-align: right; width: 100px;">ڕێکەفت</th> \
-                  <th style="padding: 10px; font-size: 11px; font-weight: 900; border: 1px solid #059669; text-align: center; width: 100px;">پارەدان</th> \
-                  <th style="padding: 10px; font-size: 11px; font-weight: 900; border: 1px solid #059669; text-align: center; width: 120px;">ڕاپۆرتا PDF</th> \
-                  <th style="padding: 10px; font-size: 11px; font-weight: 900; border: 1px solid #059669; text-align: center; width: 100px;">بارودۆخ</th> \
+                <tr style="background-color: #0f172a; color: #ffffff;"> \
+                  <th style="padding: 12px; font-size: 11px; font-weight: 900; text-align: center; width: 40px; border-bottom: 1.5px solid #0f172a; color: #f8fafc;">#</th> \
+                  <th style="padding: 12px; font-size: 11px; font-weight: 900; text-align: right; width: 150px; border-bottom: 1.5px solid #0f172a; color: #f8fafc;">کۆدێ تاقیگەهێ (Lab Code)</th> \
+                  <th style="padding: 12px; font-size: 11px; font-weight: 900; text-align: right; border-bottom: 1.5px solid #0f172a; color: #f8fafc;">کۆمپانیا (Company)</th> \
+                  <th style="padding: 12px; font-size: 11px; font-weight: 900; text-align: right; border-bottom: 1.5px solid #0f172a; color: #f8fafc;">پڕۆژە (Project)</th> \
+                  <th style="padding: 12px; font-size: 11px; font-weight: 900; text-align: right; width: 190px; border-bottom: 1.5px solid #0f172a; color: #f8fafc;">جۆرێ تێستی (Test Category)</th> \
+                  <th style="padding: 12px; font-size: 11px; font-weight: 900; text-align: right; width: 100px; border-bottom: 1.5px solid #0f172a; color: #f8fafc;">ڕێکەفت (Date)</th> \
+                  <th style="padding: 12px; font-size: 11px; font-weight: 900; text-align: center; width: 100px; border-bottom: 1.5px solid #0f172a; color: #f8fafc;">پارەدان</th> \
+                  <th style="padding: 12px; font-size: 11px; font-weight: 900; text-align: center; width: 130px; border-bottom: 1.5px solid #0f172a; color: #f8fafc;">ڕاپۆرتا PDF</th> \
+                  <th style="padding: 12px; font-size: 11px; font-weight: 900; text-align: center; width: 100px; border-bottom: 1.5px solid #0f172a; color: #f8fafc;">بارودۆخ</th> \
                 </tr> \
               </thead> \
               <tbody> \
@@ -770,30 +789,40 @@ export function ReportsView({ currentUserProfile, onNavigate }: { currentUserPro
               </tbody> \
             </table> \
              \
-            <!-- Bottom Signatures --> \
-            <div style="margin-top: 30px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; text-align: center; margin-bottom: 20px;"> \
+            <!-- Bottom Signatures with Official Stylized Red Stamp --> \
+            <div style="margin-top: 36px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; text-align: center; margin-bottom: 16px;"> \
               <div> \
-                <p style="font-size: 11px; font-weight: bold; color: #64748b; margin: 0;">پشکنەر / Engineer</p> \
-                <div style="height: 35px;"></div> \
-                <p style="font-size: 11px; font-weight: bold; color: #1e293b; margin: 0;">...........................</p> \
+                <p style="font-size: 11px; font-weight: bold; color: #475569; margin: 0; text-transform: uppercase; letter-spacing: 0.3px;">پشکنەر / Design Engineer</p> \
+                <div style="height: 38px;"></div> \
+                <p style="font-size: 11px; font-weight: bold; color: #94a3b8; margin: 0;">..........................................</p> \
+                <p style="font-size: 10px; font-weight: bold; color: #475569; margin-top: 4px;">Zakho Lab Inspector</p> \
+              </div> \
+              <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative;"> \
+                <p style="font-size: 11px; font-weight: bold; color: #475569; margin: 0 0 4px 0; text-transform: uppercase; letter-spacing: 0.3px;">مۆر و پشتڕاستکرن / Lab Stamp</p> \
+                <div style="border: 2px dashed rgba(220, 38, 38, 0.45); border-radius: 50%; width: 78px; height: 78px; display: flex; flex-direction: column; align-items: center; justify-content: center; transform: rotate(-8deg); color: rgba(220, 38, 38, 0.7); font-size: 8px; font-weight: 900; font-family: sans-serif; line-height: 1.2; padding: 4px; margin: 4px auto; background-color: rgba(220, 38, 38, 0.02); box-shadow: inset 0 0 8px rgba(220, 38, 38, 0.02);"> \
+                  <div style="border: 1px solid rgba(220, 38, 38, 0.2); border-radius: 50%; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center;"> \
+                    <span>ZAKHO LAB</span> \
+                    <span style="font-size: 7px; color: rgba(220, 38, 38, 0.8);">OFFICIAL</span> \
+                    <span style="font-size: 6px; color: #10b981; font-weight: bold;">VERIFIED</span> \
+                  </div> \
+                </div> \
               </div> \
               <div> \
-                <p style="font-size: 11px; font-weight: bold; color: #64748b; margin: 0;">مۆر و مۆرکرن / Seal</p> \
-                <div style="height: 35px;"></div> \
-                <p style="font-size: 11px; font-weight: bold; color: #1e293b; margin: 0;">...........................</p> \
-              </div> \
-              <div> \
-                <p style="font-size: 11px; font-weight: bold; color: #64748b; margin: 0;">ڕێڤەبەرێ تاقیگەهێ / Director</p> \
-                <div style="height: 35px;"></div> \
-                <p style="font-size: 11px; font-weight: bold; color: #1e293b; margin: 0;">...........................</p> \
+                <p style="font-size: 11px; font-weight: bold; color: #475569; margin: 0; text-transform: uppercase; letter-spacing: 0.3px;">ڕێڤەبەرێ تاقیگەهێ / Lab Director</p> \
+                <div style="height: 38px;"></div> \
+                <p style="font-size: 11px; font-weight: bold; color: #94a3b8; margin: 0;">..........................................</p> \
+                <p style="font-size: 10px; font-weight: bold; color: #475569; margin-top: 4px;">Director of Construction Lab</p> \
               </div> \
             </div> \
  \
-            <!-- Footers --> \
-            <div style="border-top: 1px solid #e2e8f0; padding-top: 12px; margin-top: 24px; text-align: center; font-size: 9px; color: #64748b; line-height: 1.6;"> \
-              <p style="margin: 0; font-weight: bold; color: #475569;">' + curFooterKurdish + '</p> \
-              <p style="margin: 4px 0 0 0; font-weight: bold; font-family: sans-serif;">' + curFooterEnglish + '</p> \
-              <p style="margin: 8px 0 0 0; font-size: 8px; font-weight: bold; color: #94a3b8;">ئەڤ کورتەیە ب شێوازەکێ فەرمی ژ سیستەما ڕێکخستنا رێڤەبەریا تاقیگەها بیناسازی زاخۆ هاتیە هەناردەکرن</p> \
+            <!-- Footers and Legal terms --> \
+            <div style="border-top: 1.5px solid #cbd5e1; padding-top: 14px; margin-top: 28px; text-align: center; font-size: 9px; color: #64748b; line-height: 1.6;"> \
+              <p style="margin: 0; font-weight: bold; color: #334155;">' + curFooterKurdish + '</p> \
+              <p style="margin: 4px 0 0 0; font-weight: bold; font-family: sans-serif; color: #475569;">' + curFooterEnglish + '</p> \
+              <div style="margin-top: 10px; display: flex; justify-content: center; align-items: center; gap: 8px;"> \
+                <span style="display: inline-block; width: 6px; height: 6px; border-radius: 50%; background-color: #10b981;"></span> \
+                <p style="margin: 0; font-size: 8.5px; font-weight: 800; color: #94a3b8; letter-spacing: 0.2px;">ئەڤ کورتەیە ب شێوازەکێ فەرمی و پشتڕاستکری ژ سیستەما ڕێکخستنا رێڤەبەریا تاقیگەها بیناسازی زاخۆ هاتیە هەناردەکرن</p> \
+              </div> \
             </div> \
           </div> \
         ';
@@ -805,69 +834,78 @@ export function ReportsView({ currentUserProfile, onNavigate }: { currentUserPro
 
         const tableRows = companySummary.map((item, index) => {
           return ' \
-            <tr style="border-bottom: 1px solid #e2e8f0; background-color: #ffffff;"> \
-              <td style="padding: 10px; font-size: 11px; font-weight: bold; color: #64748b; text-align: center; border: 1px solid #e2e8f0; font-family: monospace;">' + (index + 1) + '</td> \
-              <td style="padding: 10px; font-size: 11.5px; font-weight: bold; color: #0f172a; border: 1px solid #e2e8f0; text-align: right;">' + (item.companyName || '---') + '</td> \
-              <td style="padding: 10px; font-size: 11px; border: 1px solid #e2e8f0; text-align: center; font-weight: bold;">' + item.reportCount + '</td> \
-              <td style="padding: 10px; font-size: 11px; border: 1px solid #e2e8f0; text-align: center; font-weight: bold; color: #047857;">' + item.paidCount + '</td> \
-              <td style="padding: 10px; font-size: 11px; border: 1px solid #e2e8f0; text-align: center; font-weight: bold; color: #b91c1c;">' + item.unpaidCount + '</td> \
-              <td style="padding: 10px; font-size: 11px; border: 1px solid #e2e8f0; text-align: left; font-weight: 900; color: #0f172a; direction: ltr; font-family: monospace;">' + item.totalDebt.toLocaleString(undefined, { minimumFractionDigits: 0 }) + ' IQD</td> \
+            <tr style="border-bottom: 1px solid #cbd5e1; background-color: ' + (index % 2 === 0 ? '#ffffff' : '#f8fafc') + ';"> \
+              <td style="padding: 12px; font-size: 11px; font-weight: bold; color: #64748b; text-align: center; border: 1px solid #cbd5e1; font-family: monospace;">' + (index + 1) + '</td> \
+              <td style="padding: 12px; font-size: 11.5px; font-weight: 800; color: #0f172a; border: 1px solid #cbd5e1; text-align: right;">' + (item.companyName || '---') + '</td> \
+              <td style="padding: 12px; font-size: 11px; border: 1px solid #cbd5e1; text-align: center; font-weight: bold; font-family: monospace;">' + item.reportCount + '</td> \
+              <td style="padding: 12px; font-size: 11px; border: 1px solid #cbd5e1; text-align: center; font-weight: bold; color: #047857; font-family: monospace;">' + item.paidCount + '</td> \
+              <td style="padding: 12px; font-size: 11px; border: 1px solid #cbd5e1; text-align: center; font-weight: bold; color: #ef4444; font-family: monospace;">' + item.unpaidCount + '</td> \
+              <td style="padding: 12px; font-size: 11px; border: 1px solid #cbd5e1; text-align: left; font-weight: 900; color: #0f172a; direction: ltr; font-family: monospace;">' + item.totalDebt.toLocaleString(undefined, { minimumFractionDigits: 0 }) + ' IQD</td> \
             </tr> \
           ';
         }).join('');
 
         printContainer.innerHTML = ' \
-          <div style="width: 100%; border: 1px solid #e2e8f0; border-radius: 12px; padding: 24px; box-sizing: border-box; background-color: #ffffff;"> \
-             \
+          <div style="width: 100%; border: 1px solid #cbd5e1; border-radius: 16px; padding: 28px; box-sizing: border-box; background-color: #ffffff; position: relative; font-family: \'Vazirmatn\', \'Inter\', sans-serif;"> \
+            \
+            <!-- Kurdish Flag Colors Top Border Accent --> \
+            <div style="display: flex; height: 4px; width: 100%; margin-top: -28px; margin-left: -28px; margin-right: -28px; border-top-left-radius: 16px; border-top-right-radius: 16px; overflow: hidden; margin-bottom: 24px;"> \
+              <div style="flex: 1; background-color: #e31e24;"></div> \
+              <div style="flex: 1; background-color: #fdb913;"></div> \
+              <div style="flex: 1; background-color: #00a14b;"></div> \
+            </div> \
+            \
             <!-- Header Banner --> \
-            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #6366f1; padding-bottom: 16px; margin-bottom: 20px;"> \
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #0f172a; padding-bottom: 18px; margin-bottom: 22px;"> \
               <div style="display: flex; align-items: center; gap: 16px;"> \
-                <img src="/images/logo26.png" style="height: 64px; width: 64px; object-fit: contain;" alt="Logo" onerror="this.src=\'/images/logo-1.png\'" /> \
+                <div style="border: 1px solid #e2e8f0; padding: 4px; border-radius: 12px; background-color: #f8fafc; box-shadow: 0 1px 3px rgba(0,0,0,0.05);"> \
+                  <img src="/images/logo26.png" style="height: 68px; width: 68px; object-fit: contain;" alt="Logo" onerror="this.src=\'/images/logo-1.png\'" /> \
+                </div> \
                 <div style="text-align: right;"> \
-                  <h1 style="font-size: 18px; font-weight: 900; color: #1e293b; margin: 0; line-height: 1.2;">' + curLabName + '</h1> \
-                  <p style="font-size: 11px; font-weight: 700; color: #64748b; margin: 4px 0 0 0;">کورتیا دارایی یا کۆمپانیایان / Companies Financial Summary</p> \
+                  <h1 style="font-size: 19px; font-weight: 900; color: #0f172a; margin: 0; line-height: 1.2;">' + curLabName + '</h1> \
+                  <p style="font-size: 11px; font-weight: bold; color: #475569; margin: 4px 0 0 0; letter-spacing: 0.5px;">کورتیا دارایی یا کۆمپانیایان / Companies Financial Liabilities Summary</p> \
                 </div> \
               </div> \
-              <div style="text-align: left; font-size: 10px; color: #64748b; line-height: 1.5; direction: ltr;"> \
-                <p style="margin: 0; font-weight: bold; text-align: right;">ڕێکەفت: ' + new Date().toLocaleDateString('ku-IQ', { year: 'numeric', month: 'long', day: 'numeric' }) + '</p> \
-                <p style="margin: 2px 0 0 0; font-weight: bold; font-family: monospace; text-align: right;">Time: ' + new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) + '</p> \
-                <p style="margin: 2px 0 0 0; font-weight: bold; text-align: right; direction: rtl;">مۆبایل: ' + curPhone + '</p> \
+              <div style="text-align: left; font-size: 10px; color: #64748b; line-height: 1.6; direction: ltr;"> \
+                <p style="margin: 0; font-weight: bold; text-align: right; color: #0f172a;">ڕێکەفت: ' + new Date().toLocaleDateString('ku-IQ', { year: 'numeric', month: 'long', day: 'numeric' }) + '</p> \
+                <p style="margin: 2px 0 0 0; font-weight: bold; font-family: monospace; text-align: right; color: #475569;">Time: ' + new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) + '</p> \
+                <p style="margin: 2px 0 0 0; font-weight: bold; text-align: right; direction: rtl; color: #0f172a;">مۆبایل: <span style="font-family: monospace;">' + curPhone + '</span></p> \
               </div> \
             </div> \
              \
             <!-- Report Title and Context --> \
-            <div style="text-align: center; margin-bottom: 20px;"> \
-              <h2 style="font-size: 15px; font-weight: 900; color: #4f46e5; text-decoration: underline; margin: 0;">ڕاپۆرتا پوختەیا جۆرێ کارکرن و قەرزێن کۆمپانیایان (Companies Liabilities Summary)</h2> \
+            <div style="text-align: center; margin-bottom: 24px;"> \
+              <h2 style="font-size: 16px; font-weight: 900; color: #0f172a; margin: 0; display: inline-block; padding: 4px 16px; border-bottom: 2px solid #4f46e5; text-transform: uppercase; letter-spacing: 0.5px;">ڕاپۆرتا پوختەیا جۆرێ کارکرن و قەرزێن کۆمپانیایان (Companies Liabilities Summary)</h2> \
               ' + filterDescription + ' \
             </div> \
- \
-            <!-- KPI Summary Cards --> \
-            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 20px;"> \
-              <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 10px; text-align: center;"> \
-                <p style="font-size: 10px; font-weight: bold; color: #64748b; margin: 0;">کۆملا کۆمپانیایان (Active Companies)</p> \
-                <h3 style="font-size: 16px; font-weight: 900; color: #0f172a; margin: 4px 0 0 0;">' + totalComps + '</h3> \
+  \
+            <!-- KPI Summary Cards with Premium SaaS Left Border styling --> \
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px;"> \
+              <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-left: 4px solid #64748b; border-radius: 12px; padding: 12px 14px; text-align: center; box-shadow: 0 1px 2px rgba(0,0,0,0.02);"> \
+                <p style="font-size: 10px; font-weight: 800; color: #64748b; margin: 0; text-transform: uppercase;">کۆملا کۆمپانیایان (Active Companies)</p> \
+                <h3 style="font-size: 18px; font-weight: 900; color: #0f172a; margin: 4px 0 0 0; font-family: monospace;">' + totalComps + '</h3> \
               </div> \
-              <div style="background-color: #ecfdf5; border: 1px solid #d1fae5; border-radius: 8px; padding: 10px; text-align: center;"> \
-                <p style="font-size: 10px; font-weight: bold; color: #065f46; margin: 0;">کۆملا پشکنینان (Total Laboratory Tests)</p> \
-                <h3 style="font-size: 16px; font-weight: 900; color: #047857; margin: 4px 0 0 0;">' + totalReportsCount + '</h3> \
+              <div style="background-color: #ecfdf5; border: 1px solid #d1fae5; border-left: 4px solid #10b981; border-radius: 12px; padding: 12px 14px; text-align: center; box-shadow: 0 1px 2px rgba(0,0,0,0.02);"> \
+                <p style="font-size: 10px; font-weight: 800; color: #065f46; margin: 0; text-transform: uppercase;">کۆملا پشکنینان (Total Laboratory Tests)</p> \
+                <h3 style="font-size: 18px; font-weight: 900; color: #047857; margin: 4px 0 0 0; font-family: monospace;">' + totalReportsCount + '</h3> \
               </div> \
-              <div style="background-color: #fef2f2; border: 1px solid #fee2e2; border-radius: 8px; padding: 10px; text-align: center;"> \
-                <p style="font-size: 10px; font-weight: bold; color: #991b1b; margin: 0;">کۆملا قەرزێن مایی (Total Outstanding Balances)</p> \
-                <h3 style="font-size: 16px; font-weight: 900; color: #b91c1c; margin: 4px 0 0 0; direction: ltr; font-family: monospace;">' + totalDebtAmount.toLocaleString(undefined, { minimumFractionDigits: 0 }) + ' IQD</h3> \
+              <div style="background-color: #fef2f2; border: 1px solid #fee2e2; border-left: 4px solid #ef4444; border-radius: 12px; padding: 12px 14px; text-align: center; box-shadow: 0 1px 2px rgba(0,0,0,0.02);"> \
+                <p style="font-size: 10px; font-weight: 800; color: #991b1b; margin: 0; text-transform: uppercase;">کۆملا قەرزێن مایی (Total Outstanding Balances)</p> \
+                <h3 style="font-size: 18px; font-weight: 900; color: #b91c1c; margin: 4px 0 0 0; direction: ltr; font-family: monospace;">' + totalDebtAmount.toLocaleString(undefined, { minimumFractionDigits: 0 }) + ' IQD</h3> \
                 <p style="font-size: 9px; font-weight: bold; color: #7f1d1d; margin: 4px 0 0 0; direction: rtl; line-height: 1.3;">تەنێ (' + numberToKurdishWords(totalDebtAmount) + ') دینارێن عێراقی</p> \
               </div> \
             </div> \
              \
-            <!-- Table --> \
-            <table style="width: 100%; border-collapse: collapse; margin-bottom: 20px; direction: rtl; text-align: right;"> \
+            <!-- Table with Dark Slate Headers and alternating backgrounds --> \
+            <table style="width: 100%; border-collapse: separate; border-spacing: 0; margin-bottom: 24px; direction: rtl; text-align: right; border: 1px solid #cbd5e1; border-radius: 10px; overflow: hidden; box-shadow: 0 1px 3px rgba(0,0,0,0.02);"> \
               <thead> \
-                <tr style="background-color: #4f46e5; color: #ffffff;"> \
-                  <th style="padding: 10px; font-size: 11px; font-weight: 900; border: 1px solid #4f46e5; text-align: center; width: 40px;">#</th> \
-                  <th style="padding: 10px; font-size: 11px; font-weight: 900; border: 1px solid #4f46e5; text-align: right;">ناڤێ کۆمپانیێ / Company Name</th> \
-                  <th style="padding: 10px; font-size: 11px; font-weight: 900; border: 1px solid #4f46e5; text-align: center; width: 150px;">کۆملا کاران (Tests)</th> \
-                  <th style="padding: 10px; font-size: 11px; font-weight: 900; border: 1px solid #4f46e5; text-align: center; width: 120px;">هاتیەدان (Paid)</th> \
-                  <th style="padding: 10px; font-size: 11px; font-weight: 900; border: 1px solid #4f46e5; text-align: center; width: 120px;">نەهاتیەدان (Unpaid)</th> \
-                  <th style="padding: 10px; font-size: 11px; font-weight: 900; border: 1px solid #4f46e5; text-align: left; width: 160px;">کۆملا قەرزان (Liabilities)</th> \
+                <tr style="background-color: #0f172a; color: #ffffff;"> \
+                  <th style="padding: 12px; font-size: 11px; font-weight: 900; text-align: center; width: 40px; border-bottom: 1.5px solid #0f172a; color: #f8fafc;">#</th> \
+                  <th style="padding: 12px; font-size: 11px; font-weight: 900; text-align: right; border-bottom: 1.5px solid #0f172a; color: #f8fafc;">ناڤێ کۆمپانیێ (Company Name)</th> \
+                  <th style="padding: 12px; font-size: 11px; font-weight: 900; text-align: center; width: 150px; border-bottom: 1.5px solid #0f172a; color: #f8fafc;">کۆملا کاران (Tests)</th> \
+                  <th style="padding: 12px; font-size: 11px; font-weight: 900; text-align: center; width: 120px; border-bottom: 1.5px solid #0f172a; color: #f8fafc;">هاتیەدان (Paid)</th> \
+                  <th style="padding: 12px; font-size: 11px; font-weight: 900; text-align: center; width: 120px; border-bottom: 1.5px solid #0f172a; color: #f8fafc;">نەهاتیەدان (Unpaid)</th> \
+                  <th style="padding: 12px; font-size: 11px; font-weight: 900; text-align: left; width: 160px; border-bottom: 1.5px solid #0f172a; color: #f8fafc;">کۆملا قەرزان (Liabilities)</th> \
                 </tr> \
               </thead> \
               <tbody> \
@@ -875,35 +913,46 @@ export function ReportsView({ currentUserProfile, onNavigate }: { currentUserPro
               </tbody> \
             </table> \
              \
-            <!-- Written Debt Summary Statement --> \
-            <div style="border: 1px dashed #f59e0b; background-color: #fffbeb; border-radius: 8px; padding: 10px 14px; margin-bottom: 20px; direction: rtl; text-align: right; line-height: 1.5;"> \
-              <span style="font-size: 11px; font-weight: bold; color: #b45309;">کۆژمێ گشتی یێ قەرزێن مایی ب نڤیسین (Written Outstanding Balance):</span> \
+            <!-- Written Debt Summary Statement with border styling --> \
+            <div style="border: 1px dashed #f59e0b; background-color: #fffbeb; border-radius: 12px; padding: 12px 16px; margin-bottom: 24px; direction: rtl; text-align: right; line-height: 1.5; box-shadow: 0 1px 2px rgba(0,0,0,0.01);"> \
+              <span style="font-size: 11px; font-weight: 800; color: #b45309; text-transform: uppercase; letter-spacing: 0.2px;">کۆژمێ گشتی یێ قەرزێن مایی ب نڤیسین (Written Outstanding Balance):</span> \
               <span style="font-size: 12px; font-weight: 900; color: #78350f; margin-right: 6px;">تەنێ (' + numberToKurdishWords(totalDebtAmount) + ') دینارێن عێراقی ل سەر کۆمپانیێن ناڤبری ماینە.</span> \
             </div> \
              \
-            <!-- Signatures --> \
-            <div style="margin-top: 30px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; text-align: center; margin-bottom: 20px;"> \
+            <!-- Bottom Signatures with Official Stylized Red Stamp --> \
+            <div style="margin-top: 36px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; text-align: center; margin-bottom: 16px;"> \
               <div> \
-                <p style="font-size: 11px; font-weight: bold; color: #64748b; margin: 0;">پشکنەر / Engineer</p> \
-                <div style="height: 35px;"></div> \
-                <p style="font-size: 11px; font-weight: bold; color: #1e293b; margin: 0;">...........................</p> \
+                <p style="font-size: 11px; font-weight: bold; color: #475569; margin: 0; text-transform: uppercase; letter-spacing: 0.3px;">پشکنەر / Design Engineer</p> \
+                <div style="height: 38px;"></div> \
+                <p style="font-size: 11px; font-weight: bold; color: #94a3b8; margin: 0;">..........................................</p> \
+                <p style="font-size: 10px; font-weight: bold; color: #475569; margin-top: 4px;">Zakho Lab Inspector</p> \
+              </div> \
+              <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative;"> \
+                <p style="font-size: 11px; font-weight: bold; color: #475569; margin: 0 0 4px 0; text-transform: uppercase; letter-spacing: 0.3px;">مۆر و پشتڕاستکرن / Lab Stamp</p> \
+                <div style="border: 2px dashed rgba(220, 38, 38, 0.45); border-radius: 50%; width: 78px; height: 78px; display: flex; flex-direction: column; align-items: center; justify-content: center; transform: rotate(-8deg); color: rgba(220, 38, 38, 0.7); font-size: 8px; font-weight: 900; font-family: sans-serif; line-height: 1.2; padding: 4px; margin: 4px auto; background-color: rgba(220, 38, 38, 0.02); box-shadow: inset 0 0 8px rgba(220, 38, 38, 0.02);"> \
+                  <div style="border: 1px solid rgba(220, 38, 38, 0.2); border-radius: 50%; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center;"> \
+                    <span>ZAKHO LAB</span> \
+                    <span style="font-size: 7px; color: rgba(220, 38, 38, 0.8);">OFFICIAL</span> \
+                    <span style="font-size: 6px; color: #10b981; font-weight: bold;">VERIFIED</span> \
+                  </div> \
+                </div> \
               </div> \
               <div> \
-                <p style="font-size: 11px; font-weight: bold; color: #64748b; margin: 0;">مۆر و مۆرکرن / Seal</p> \
-                <div style="height: 35px;"></div> \
-                <p style="font-size: 11px; font-weight: bold; color: #1e293b; margin: 0;">...........................</p> \
-              </div> \
-              <div> \
-                <p style="font-size: 11px; font-weight: bold; color: #64748b; margin: 0;">ڕێڤەبەرێ تاقیگەهێ / Director</p> \
-                <div style="height: 35px;"></div> \
-                <p style="font-size: 11px; font-weight: bold; color: #1e293b; margin: 0;">...........................</p> \
+                <p style="font-size: 11px; font-weight: bold; color: #475569; margin: 0; text-transform: uppercase; letter-spacing: 0.3px;">ڕێڤەبەرێ تاقیگەهێ / Lab Director</p> \
+                <div style="height: 38px;"></div> \
+                <p style="font-size: 11px; font-weight: bold; color: #94a3b8; margin: 0;">..........................................</p> \
+                <p style="font-size: 10px; font-weight: bold; color: #475569; margin-top: 4px;">Director of Construction Lab</p> \
               </div> \
             </div> \
  \
-            <!-- Footer terms --> \
-            <div style="border-top: 1px solid #e2e8f0; padding-top: 12px; margin-top: 24px; text-align: center; font-size: 9px; color: #64748b; line-height: 1.6;"> \
-              <p style="margin: 0; font-weight: bold; color: #475569;">' + curFooterKurdish + '</p> \
-              <p style="margin: 4px 0 0 0; font-weight: bold; font-family: sans-serif;">' + curFooterEnglish + '</p> \
+            <!-- Footers and Legal terms --> \
+            <div style="border-top: 1.5px solid #cbd5e1; padding-top: 14px; margin-top: 28px; text-align: center; font-size: 9px; color: #64748b; line-height: 1.6;"> \
+              <p style="margin: 0; font-weight: bold; color: #334155;">' + curFooterKurdish + '</p> \
+              <p style="margin: 4px 0 0 0; font-weight: bold; font-family: sans-serif; color: #475569;">' + curFooterEnglish + '</p> \
+              <div style="margin-top: 10px; display: flex; justify-content: center; align-items: center; gap: 8px;"> \
+                <span style="display: inline-block; width: 6px; height: 6px; border-radius: 50%; background-color: #10b981;"></span> \
+                <p style="margin: 0; font-size: 8.5px; font-weight: 800; color: #94a3b8; letter-spacing: 0.2px;">ئەڤ کورتەیە ب شێوازەکێ فەرمی و پشتڕاستکری ژ سیستەما ڕێکخستنا رێڤەبەریا تاقیگەها بیناسازی زاخۆ هاتیە هەناردەکرن</p> \
+              </div> \
             </div> \
           </div> \
         ';
@@ -968,7 +1017,7 @@ export function ReportsView({ currentUserProfile, onNavigate }: { currentUserPro
               className="text-right text-[10px] font-black uppercase tracking-[0.1em] h-10 text-muted-foreground/40 cursor-pointer hover:text-primary transition-colors animate-fade-in"
               onClick={() => requestSort('labCode')}
             >
-              <div className="flex items-center gap-1.5 justify-end">
+              <div className="flex items-center gap-1.5 justify-start">
                 <span>کۆدێ تاقیگەهێ</span>
                 <ArrowUpDown className="h-3 w-3 opacity-20" />
               </div>
@@ -977,7 +1026,7 @@ export function ReportsView({ currentUserProfile, onNavigate }: { currentUserPro
               className="text-right text-[10px] font-black uppercase tracking-[0.1em] h-10 text-muted-foreground/40 cursor-pointer hover:text-primary transition-colors"
               onClick={() => requestSort('payment')}
             >
-              <div className="flex items-center gap-1.5 justify-end">
+              <div className="flex items-center gap-1.5 justify-start">
                 <span>پارەدان</span>
                 <ArrowUpDown className="h-3 w-3 opacity-20" />
               </div>
@@ -986,8 +1035,17 @@ export function ReportsView({ currentUserProfile, onNavigate }: { currentUserPro
               className="text-right text-[10px] font-black uppercase tracking-[0.1em] h-10 text-muted-foreground/40 cursor-pointer hover:text-primary transition-colors"
               onClick={() => requestSort('companyName')}
             >
-              <div className="flex items-center gap-1.5 justify-end">
-                <span>کۆمپانیا & پڕۆژە</span>
+              <div className="flex items-center gap-1.5 justify-start">
+                <span>کۆمپانیا</span>
+                <ArrowUpDown className="h-3 w-3 opacity-20" />
+              </div>
+            </TableHead>
+            <TableHead 
+              className="text-right text-[10px] font-black uppercase tracking-[0.1em] h-10 text-muted-foreground/40 cursor-pointer hover:text-primary transition-colors"
+              onClick={() => requestSort('projectName')}
+            >
+              <div className="flex items-center gap-1.5 justify-start">
+                <span>پڕۆژە</span>
                 <ArrowUpDown className="h-3 w-3 opacity-20" />
               </div>
             </TableHead>
@@ -995,7 +1053,7 @@ export function ReportsView({ currentUserProfile, onNavigate }: { currentUserPro
               className="text-right text-[10px] font-black uppercase tracking-[0.1em] h-10 text-muted-foreground/40 cursor-pointer hover:text-primary transition-colors"
               onClick={() => requestSort('testName')}
             >
-              <div className="flex items-center gap-1.5 justify-end">
+              <div className="flex items-center gap-1.5 justify-start">
                 <span>جۆرێ تێستی</span>
                 <ArrowUpDown className="h-3 w-3 opacity-20" />
               </div>
@@ -1006,7 +1064,7 @@ export function ReportsView({ currentUserProfile, onNavigate }: { currentUserPro
               className="hidden sm:table-cell text-right text-[10px] font-black uppercase tracking-[0.1em] h-10 text-muted-foreground/40 cursor-pointer hover:text-primary transition-colors"
               onClick={() => requestSort('receivedDate')}
             >
-              <div className="flex items-center gap-1.5 justify-end">
+              <div className="flex items-center gap-1.5 justify-start">
                 <span>ڕێکەفت</span>
                 <ArrowUpDown className="h-3 w-3 opacity-20" />
               </div>
@@ -1015,7 +1073,7 @@ export function ReportsView({ currentUserProfile, onNavigate }: { currentUserPro
               className="text-right text-[10px] font-black uppercase tracking-[0.1em] h-10 text-muted-foreground/40 cursor-pointer hover:text-primary transition-colors"
               onClick={() => requestSort('status')}
             >
-              <div className="flex items-center gap-1.5 justify-end">
+              <div className="flex items-center gap-1.5 justify-start">
                 <span>بارودۆخ</span>
                 <ArrowUpDown className="h-3 w-3 opacity-20" />
               </div>
@@ -1077,34 +1135,21 @@ export function ReportsView({ currentUserProfile, onNavigate }: { currentUserPro
                   </div>
                 </TableCell>
                 <TableCell className="text-right">
-                  <div className="flex justify-end">
+                  <div className="flex justify-start">
                     {item.isPaid ? (
-                      <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 h-6">
-                        <span className="relative flex h-1.5 w-1.5">
-                          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                          <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500"></span>
-                        </span>
-                        <span>هاتیەدان</span>
-                      </div>
+                      <span className="text-[12px] font-black text-emerald-600 dark:text-emerald-400">هاتیەدان</span>
                     ) : item.notReachedAccounting ? (
-                      <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black bg-amber-500/10 text-amber-600 border border-amber-500/20 h-6">
-                        <span>نەگەهشتیە</span>
-                      </div>
+                      <span className="text-[11px] font-bold text-amber-500">نەگەهشتیە</span>
                     ) : (
-                      <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 h-6">
-                        <span className="relative flex h-1.5 w-1.5">
-                          <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-rose-500"></span>
-                        </span>
-                        <span>نەهاتیەدان</span>
-                      </div>
+                      <span className="text-[12px] font-black text-rose-500">نەهاتیەدان</span>
                     )}
                   </div>
                 </TableCell>
                 <TableCell className="text-right">
-                  <div className="space-y-0.5 text-right">
-                    <p className="font-bold text-[12px] text-foreground leading-tight">{item.companyName || '---'}</p>
-                    <p className="text-[10px] font-medium text-muted-foreground/40 truncate max-w-[240px]">{item.projectName || '---'}</p>
-                  </div>
+                  <span className="font-bold text-[12px] text-foreground leading-tight">{item.companyName || '---'}</span>
+                </TableCell>
+                <TableCell className="text-right">
+                  <span className="text-[11px] font-medium text-muted-foreground/70 truncate max-w-[200px] block">{item.projectName || '---'}</span>
                 </TableCell>
                 <TableCell className="text-right">
                   <span className="font-bold text-[11px] text-foreground/80">{item.testName || '---'}</span>
@@ -1125,18 +1170,17 @@ export function ReportsView({ currentUserProfile, onNavigate }: { currentUserPro
                   </span>
                 </TableCell>
                 <TableCell className="text-right text-xs">
-                  <div className="flex justify-end">
-                    <div className={cn(
-                      "inline-flex items-center justify-center px-4 py-1 rounded-full text-[9px] font-bold uppercase tracking-widest border h-5",
+                  <div className="flex justify-start">
+                    <span className={cn(
+                      "text-[11px] font-bold",
                       item.status === 'completed' 
-                        ? (item.isPaid ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20" : "bg-rose-500/10 text-rose-600 border-rose-500/20")
-                        : item.status === 'pending' ? "bg-amber-500/10 text-amber-600 border-amber-500/20" :
-                      "bg-sky-500/10 text-sky-600 border-sky-500/20"
+                        ? (item.isPaid ? "text-emerald-600 dark:text-emerald-400" : "text-rose-500")
+                        : item.status === 'pending' ? "text-amber-500" : "text-sky-500"
                     )}>
                       {item.status === 'completed' 
                         ? (item.isPaid ? 'ئەرشیف' : 'ژمێریار')
-                        : item.status === 'pending' ? 'ل هیڤیا ئەنجامان بە' : 'د کاردا'}
-                    </div>
+                        : item.status === 'pending' ? 'ل هیڤیا ئەنجامان' : 'د کاردا'}
+                    </span>
                   </div>
                 </TableCell>
                 <TableCell className="text-center" onClick={(e) => e.stopPropagation()}>
@@ -1175,6 +1219,14 @@ export function ReportsView({ currentUserProfile, onNavigate }: { currentUserPro
                         verifiedBy: item.report?.verifiedBy || '',
                         note: item.report?.note || ''
                       });
+                      const url = item.report?.pdfUrl || '';
+                      if (url.startsWith('data:')) {
+                        setPdfMode('file');
+                      } else if (url) {
+                        setPdfMode('url');
+                      } else {
+                        setPdfMode('file');
+                      }
                       setIsDialogOpen(true);
                     }}
                     onArchive={() => handleArchiveSample(item)}
@@ -1254,11 +1306,6 @@ export function ReportsView({ currentUserProfile, onNavigate }: { currentUserPro
             <FileText className="h-6.5 w-6.5 text-primary shrink-0" />
             <span>راپۆرتێن پشکنینان</span>
           </h2>
-          <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wide">
-            <span>سەرەکی</span>
-            <span className="opacity-40">/</span>
-            <span className="text-primary font-black">راپۆرتێن پشکنینان</span>
-          </div>
         </div>
 
         <div className="flex items-center gap-3.5 flex-wrap">
@@ -1272,19 +1319,6 @@ export function ReportsView({ currentUserProfile, onNavigate }: { currentUserPro
               dir="rtl"
             />
           </div>
-
-          {permissions.canCreate && (
-            <Button 
-              onClick={() => {
-                resetForm();
-                setIsDialogOpen(true);
-              }}
-              className="h-11 rounded-xl px-6 font-bold text-[12px] gap-2 bg-primary text-white shadow-lg shadow-primary/20 hover:opacity-90 active:scale-95 transition-all"
-            >
-              <Plus className="h-4 w-4" />
-              بارکرنا راپۆرتێ
-            </Button>
-          )}
         </div>
       </div>
 
@@ -1340,185 +1374,219 @@ export function ReportsView({ currentUserProfile, onNavigate }: { currentUserPro
       </div>
 
       {/* 3. Filter Bar & View Toggle */}
-      <div className="flex flex-wrap items-center justify-between gap-4 mb-4 shrink-0">
-        <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1.5 p-1 bg-white dark:bg-slate-900 border border-slate-200/50 dark:border-slate-800 rounded-xl shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
-            {[
-              { id: 'samples', label: 'لیستا نمونان' },
-              { id: 'companies', label: 'کۆمپانیا' }
-            ].map((mode) => (
-              <button 
-                key={mode.id}
-                onClick={() => setReportMode(mode.id as any)}
-                className={cn(
-                  "px-4 py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer",
-                  reportMode === mode.id
-                    ? "bg-primary text-white shadow-sm" 
-                    : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-100"
-                )}
-              >
-                {mode.label}
-              </button>
-            ))}
+      <div className="bg-white dark:bg-slate-900 border border-slate-200/50 dark:border-slate-800 rounded-2xl p-4 md:p-5 shadow-[0_1px_3px_rgba(0,0,0,0.01)] mb-4 shrink-0 transition-all duration-300">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800/40 pb-3 mb-4">
+          <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 text-primary">
+              <span className="flex h-2 w-2 rounded-full bg-primary animate-pulse" />
+              <h4 className="text-[12px] font-black uppercase tracking-wider text-slate-700 dark:text-slate-300">پاڵاوتن و فلتەرکرنا پێشکەفتی (Advanced Filters)</h4>
+            </div>
           </div>
 
-          <Button 
-            variant="outline"
-            size="sm"
-            onClick={exportToPDF}
-            disabled={isExporting}
-            className="h-9 px-4 rounded-xl font-bold border-slate-200/50 dark:border-slate-850 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 text-[10px] gap-2 shadow-xs hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-all active:scale-95 cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed"
-          >
-            <Printer className="h-4 w-4 text-primary" />
-            {isExporting ? 'پرۆسەکرن...' : 'PDF'}
-          </Button>
+          <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+            <div className="flex items-center gap-1.5 p-1 bg-slate-50 dark:bg-slate-950 border border-slate-200/40 dark:border-slate-800 rounded-xl">
+              {[
+                { id: 'samples', label: 'لیستا نمونان' },
+                { id: 'companies', label: 'کۆمپانیا' }
+              ].map((mode) => (
+                <button 
+                  key={mode.id}
+                  onClick={() => setReportMode(mode.id as any)}
+                  className={cn(
+                    "px-4 py-1.5 rounded-lg text-[11px] font-bold transition-all cursor-pointer",
+                    reportMode === mode.id
+                      ? "bg-primary text-white shadow-xs" 
+                      : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-100"
+                  )}
+                >
+                  {mode.label}
+                </button>
+              ))}
+            </div>
 
-          {isAdmin && (
             <Button 
-              variant="outline" 
+              variant="outline"
               size="sm"
-              onClick={() => onNavigate('archive')}
-              className="h-9 px-4 rounded-xl font-bold border-slate-200/50 dark:border-slate-850 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 text-[10px] gap-2 shadow-xs hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-all active:scale-95 cursor-pointer"
+              onClick={exportToPDF}
+              disabled={isExporting}
+              className="h-9 px-4 rounded-xl font-bold border-slate-200/50 dark:border-slate-850 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 text-[10px] gap-2 shadow-xs hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-all active:scale-95 cursor-pointer disabled:opacity-55 disabled:cursor-not-allowed"
             >
-              <FolderArchive className="h-4 w-4 text-indigo-500" />
-              ئەرشیف
+              <Printer className="h-4 w-4 text-primary" />
+              {isExporting ? 'پرۆسەکرن...' : 'PDF'}
             </Button>
-          )}
+
+            {isAdmin && (
+              <Button 
+                variant="outline" 
+                size="sm"
+                onClick={() => onNavigate('archive')}
+                className="h-9 px-4 rounded-xl font-bold border-slate-200/50 dark:border-slate-850 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 text-[10px] gap-2 shadow-xs hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-all active:scale-95 cursor-pointer"
+              >
+                <FolderArchive className="h-4 w-4 text-indigo-500" />
+                ئەرشیف
+              </Button>
+            )}
+          </div>
         </div>
 
-        {reportMode === 'samples' && (
-          <div className="flex flex-wrap items-center justify-end gap-2 text-right">
-                             {/* Department Filter */}
-             <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" className="h-9 min-w-[140px] rounded-xl justify-between gap-2 text-[10px] font-bold border-slate-200/50 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs text-slate-700 dark:text-slate-300 items-center cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                  <ChevronDown className="h-3 w-3 opacity-30" />
-                  <span className="truncate">{filterDepartment?.name || "هەمی بەشێن تاقیگەهێ"}</span>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent className="w-56 rounded-xl p-1 shadow-lg border border-slate-200/50 dark:border-slate-800 bg-white dark:bg-slate-900" align="end" dir="rtl">
-                <DropdownMenuItem onClick={() => setFilterDepartment(null)} className="text-right text-[11px] font-bold p-2.5 justify-end rounded-lg cursor-pointer hover:bg-primary/10 hover:text-primary transition-colors text-slate-700 dark:text-slate-300">هەمی بەشێن تاقیگەهێ</DropdownMenuItem>
-                {departments.map(d => (
-                  <DropdownMenuItem key={d.id} onClick={() => setFilterDepartment({id: d.id, name: d.name})} className="text-right text-[11px] font-bold p-2.5 justify-end rounded-lg cursor-pointer hover:bg-primary/10 hover:text-primary transition-colors text-slate-700 dark:text-slate-300">{d.name}</DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-             </DropdownMenu>
+        {reportMode === 'samples' ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 text-right">
+            {/* Department Filter */}
+            <div className="space-y-1.5">
+              <label className="text-[10px] font-extrabold text-slate-400 dark:text-slate-500 mr-1 block">بەشێ تاقیگەهێ</label>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" size="sm" className="h-10 w-full rounded-xl justify-between gap-2 text-[11px] font-bold border-slate-200/60 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs text-slate-700 dark:text-slate-300 items-center cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                    <ChevronDown className="h-3 w-3 opacity-30 shrink-0" />
+                    <span className="truncate">{filterDepartment?.name || "هەمی بەش"}</span>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="w-56 rounded-xl p-1 shadow-lg border border-slate-200/50 dark:border-slate-800 bg-white dark:bg-slate-900" align="end" dir="rtl">
+                  <DropdownMenuItem onClick={() => setFilterDepartment(null)} className="text-right text-[11px] font-bold p-2.5 justify-end rounded-lg cursor-pointer hover:bg-primary/10 hover:text-primary transition-colors text-slate-700 dark:text-slate-300">هەمی بەشێن تاقیگەهێ</DropdownMenuItem>
+                  {departments.map(d => (
+                    <DropdownMenuItem key={d.id} onClick={() => setFilterDepartment({id: d.id, name: d.name})} className="text-right text-[11px] font-bold p-2.5 justify-end rounded-lg cursor-pointer hover:bg-primary/10 hover:text-primary transition-colors text-slate-700 dark:text-slate-300">{d.name}</DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
 
-                             {/* Company Filter */}
-             <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" className="h-9 min-w-[140px] rounded-xl justify-between gap-2 text-[10px] font-bold border-slate-200/50 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs text-slate-700 dark:text-slate-300 items-center cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                  <ChevronDown className="h-3 w-3 opacity-30" />
-                  <span className="truncate">{filterCompany?.name || "هەمی کۆمپانی"}</span>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent className="w-56 rounded-xl p-1 shadow-lg border border-slate-200/50 dark:border-slate-800 bg-white dark:bg-slate-900" align="end" dir="rtl">
-                <DropdownMenuItem onClick={() => { setFilterCompany(null); setFilterProject(null); setFilterTestLocation(''); }} className="text-right text-[11px] font-bold p-2.5 justify-end rounded-lg cursor-pointer hover:bg-primary/10 hover:text-primary transition-colors text-slate-700 dark:text-slate-300">هەمی کۆمپانی</DropdownMenuItem>
-                {companies.map(c => (
-                  <DropdownMenuItem key={c.id} onClick={() => { setFilterCompany({id: c.id, name: c.name}); setFilterProject(null); setFilterTestLocation(''); }} className="text-right text-[11px] font-bold p-2.5 justify-end rounded-lg cursor-pointer hover:bg-primary/10 hover:text-primary transition-colors text-slate-700 dark:text-slate-300">{c.name}</DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-             </DropdownMenu>
+            {/* Company Filter */}
+            <div className="space-y-1.5">
+              <label className="text-[10px] font-extrabold text-slate-400 dark:text-slate-500 mr-1 block">کۆمپانیا</label>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" size="sm" className="h-10 w-full rounded-xl justify-between gap-2 text-[11px] font-bold border-slate-200/60 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs text-slate-700 dark:text-slate-300 items-center cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                    <ChevronDown className="h-3 w-3 opacity-30 shrink-0" />
+                    <span className="truncate">{filterCompany?.name || "هەمی کۆمپانی"}</span>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="w-56 rounded-xl p-1 shadow-lg border border-slate-200/50 dark:border-slate-800 bg-white dark:bg-slate-900" align="end" dir="rtl">
+                  <DropdownMenuItem onClick={() => { setFilterCompany(null); setFilterProject(null); setFilterTestLocation(''); }} className="text-right text-[11px] font-bold p-2.5 justify-end rounded-lg cursor-pointer hover:bg-primary/10 hover:text-primary transition-colors text-slate-700 dark:text-slate-300">هەمی کۆمپانی</DropdownMenuItem>
+                  {companies.map(c => (
+                    <DropdownMenuItem key={c.id} onClick={() => { setFilterCompany({id: c.id, name: c.name}); setFilterProject(null); setFilterTestLocation(''); }} className="text-right text-[11px] font-bold p-2.5 justify-end rounded-lg cursor-pointer hover:bg-primary/10 hover:text-primary transition-colors text-slate-700 dark:text-slate-300">{c.name}</DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
 
-             {/* Supervisor Filter */}
-             <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" className="h-9 min-w-[140px] rounded-xl justify-between gap-2 text-[10px] font-bold border-slate-200/50 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs text-slate-700 dark:text-slate-300 items-center cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                  <ChevronDown className="h-3 w-3 opacity-30" />
-                  <span className="truncate">{filterSupervisor?.name || "هەمی سەرپەرشتیاران"}</span>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent className="w-56 rounded-xl p-1 shadow-lg border border-slate-200/50 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-y-auto max-h-[300px]" align="end" dir="rtl">
-                <DropdownMenuItem onClick={() => setFilterSupervisor(null)} className="text-right text-[11px] font-bold p-2.5 justify-end rounded-lg cursor-pointer hover:bg-primary/10 hover:text-primary transition-colors text-slate-700 dark:text-slate-300">هەمی سەرپەرشتیاران</DropdownMenuItem>
-                {supervisors.map(s => (
-                  <DropdownMenuItem key={s.id} onClick={() => setFilterSupervisor({id: s.id, name: s.name})} className="text-right text-[11px] font-bold p-2.5 justify-end rounded-lg cursor-pointer hover:bg-primary/10 hover:text-primary transition-colors text-slate-700 dark:text-slate-300">{s.name}</DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-             </DropdownMenu>
+            {/* Supervisor Filter */}
+            <div className="space-y-1.5">
+              <label className="text-[10px] font-extrabold text-slate-400 dark:text-slate-500 mr-1 block">سەرپەرشتیار</label>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" size="sm" className="h-10 w-full rounded-xl justify-between gap-2 text-[11px] font-bold border-slate-200/60 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs text-slate-700 dark:text-slate-300 items-center cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                    <ChevronDown className="h-3 w-3 opacity-30 shrink-0" />
+                    <span className="truncate">{filterSupervisor?.name || "هەمی سەرپەرشتیار"}</span>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="w-56 rounded-xl p-1 shadow-lg border border-slate-200/50 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-y-auto max-h-[300px]" align="end" dir="rtl">
+                  <DropdownMenuItem onClick={() => setFilterSupervisor(null)} className="text-right text-[11px] font-bold p-2.5 justify-end rounded-lg cursor-pointer hover:bg-primary/10 hover:text-primary transition-colors text-slate-700 dark:text-slate-300">هەمی سەرپەرشتیاران</DropdownMenuItem>
+                  {supervisors.map(s => (
+                    <DropdownMenuItem key={s.id} onClick={() => setFilterSupervisor({id: s.id, name: s.name})} className="text-right text-[11px] font-bold p-2.5 justify-end rounded-lg cursor-pointer hover:bg-primary/10 hover:text-primary transition-colors text-slate-700 dark:text-slate-300">{s.name}</DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
 
-             {/* Test Location Filter */}
-             <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" className="h-9 min-w-[140px] rounded-xl justify-between gap-2 text-[10px] font-bold border-slate-200/50 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs text-slate-700 dark:text-slate-300 items-center cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                  <ChevronDown className="h-3 w-3 opacity-30" />
-                  <span className="truncate">{filterTestLocation || "هەمی شوێنێن تێستێ"}</span>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent className="w-56 rounded-xl p-1 shadow-lg border border-slate-200/50 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-y-auto max-h-[300px]" align="end" dir="rtl">
-                <DropdownMenuItem onClick={() => setFilterTestLocation('')} className="text-right text-[11px] font-bold p-2.5 justify-end rounded-lg cursor-pointer hover:bg-primary/10 hover:text-primary transition-colors text-slate-700 dark:text-slate-300">هەمی شوێنێن تێستێ</DropdownMenuItem>
-                {uniqueLocations.map(loc => (
-                  <DropdownMenuItem key={loc} onClick={() => setFilterTestLocation(loc)} className="text-right text-[11px] font-bold p-2.5 justify-end rounded-lg cursor-pointer hover:bg-primary/10 hover:text-primary transition-colors text-slate-700 dark:text-slate-300">{loc}</DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-             </DropdownMenu>
+            {/* Test Location Filter */}
+            <div className="space-y-1.5">
+              <label className="text-[10px] font-extrabold text-slate-400 dark:text-slate-500 mr-1 block">شوێنێ تێستێ</label>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" size="sm" className="h-10 w-full rounded-xl justify-between gap-2 text-[11px] font-bold border-slate-200/60 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs text-slate-700 dark:text-slate-300 items-center cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                    <ChevronDown className="h-3 w-3 opacity-30 shrink-0" />
+                    <span className="truncate">{filterTestLocation || "هەمی شوێن"}</span>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="w-56 rounded-xl p-1 shadow-lg border border-slate-200/50 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-y-auto max-h-[300px]" align="end" dir="rtl">
+                  <DropdownMenuItem onClick={() => setFilterTestLocation('')} className="text-right text-[11px] font-bold p-2.5 justify-end rounded-lg cursor-pointer hover:bg-primary/10 hover:text-primary transition-colors text-slate-700 dark:text-slate-300">هەمی شوێنێن تێستێ</DropdownMenuItem>
+                  {uniqueLocations.map(loc => (
+                    <DropdownMenuItem key={loc} onClick={() => setFilterTestLocation(loc)} className="text-right text-[11px] font-bold p-2.5 justify-end rounded-lg cursor-pointer hover:bg-primary/10 hover:text-primary transition-colors text-slate-700 dark:text-slate-300">{loc}</DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
 
-             {/* Date Filter */}
-             <div className="flex items-center gap-1 border border-slate-200/50 dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 px-2.5 h-9 text-[10px] font-bold text-slate-700 dark:text-slate-300 shadow-xs">
-              <Calendar className="h-3.5 w-3.5 text-primary opacity-70" />
-              <span className="opacity-50 select-none mr-1">ژ:</span>
-              <input 
-                type="date" 
-                value={filterStartDate} 
-                onChange={(e) => setFilterStartDate(e.target.value)}
-                className="bg-transparent border-none outline-none text-[10px] font-bold text-slate-800 dark:text-slate-200 w-[100px] text-right [color-scheme:light] dark:[color-scheme:dark]"
-              />
-              <span className="opacity-50 select-none mx-1">بۆ:</span>
-              <input 
-                type="date" 
-                value={filterEndDate} 
-                onChange={(e) => setFilterEndDate(e.target.value)}
-                className="bg-transparent border-none outline-none text-[10px] font-bold text-slate-800 dark:text-slate-200 w-[100px] text-right [color-scheme:light] dark:[color-scheme:dark]"
-              />
-              {(filterStartDate || filterEndDate) && (
-                <button 
-                  type="button"
-                  onClick={() => { setFilterStartDate(''); setFilterEndDate(''); }}
-                  className="text-slate-400 hover:text-rose-500 transition-colors p-0.5 cursor-pointer ml-1"
-                >
-                  <XCircle className="h-3.5 w-3.5" />
-                </button>
-              )}
-             </div>
+            {/* Payment Filter */}
+            <div className="space-y-1.5">
+              <label className="text-[10px] font-extrabold text-slate-400 dark:text-slate-500 mr-1 block">رەوشا ژمێریاری</label>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" size="sm" className="h-10 w-full rounded-xl justify-between gap-2 text-[11px] font-bold border-slate-200/60 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xs text-slate-700 dark:text-slate-300 items-center cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50">
+                    <ChevronDown className="h-3 w-3 opacity-30 shrink-0" />
+                    <span className="truncate text-right">
+                      {filterPayment === 'all' ? "هەمی رەوش" : filterPayment === 'paid' ? "پاره هاتیەدان" : filterPayment === 'unpaid' ? "پاره نەهاتیەدان" : "نەگەهشتییە"}
+                    </span>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="w-52 rounded-xl p-1 shadow-lg border border-slate-200/50 dark:border-slate-800 bg-white dark:bg-slate-900" align="end" dir="rtl">
+                  <DropdownMenuItem onClick={() => setFilterPayment('all')} className="text-right text-[11px] font-bold p-2.5 justify-end rounded-lg transition-colors cursor-pointer text-slate-700 dark:text-slate-300">هەمی بارودۆخێن ژمێریاری</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setFilterPayment('paid')} className="text-right text-[11px] font-bold p-2.5 justify-end rounded-lg text-emerald-600 hover:bg-emerald-500/10 transition-colors cursor-pointer">پاره هاتیەدان</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setFilterPayment('unpaid')} className="text-right text-[11px] font-bold p-2.5 justify-end rounded-lg text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer">پاره نەهاتیەدان</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => setFilterPayment('not_reached_accounting')} className="text-right text-[11px] font-bold p-2.5 justify-end rounded-lg text-amber-500 hover:bg-amber-500/10 transition-colors cursor-pointer">نەگەهشتییە ژمێریاریێ</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
 
-             {/* Payment Filter */}
-             <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" className="h-9 min-w-[140px] rounded-xl justify-between gap-2 text-[10px] font-bold border-slate-200/50 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xs text-slate-700 dark:text-slate-300 items-center cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                  <ChevronDown className="h-3 w-3 opacity-30" />
-                  <span className="truncate">
-                    {filterPayment === 'all' ? "هەمی بارودۆخێن ژمێریاری" : filterPayment === 'paid' ? "پاره هاتیەدان" : filterPayment === 'unpaid' ? "پاره نەهاتیەدان" : "نەگەهشتییە ژمێریاریێ"}
-                  </span>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent className="w-52 rounded-xl p-1 shadow-lg border border-slate-200/50 dark:border-slate-800 bg-white dark:bg-slate-900" align="end" dir="rtl">
-                <DropdownMenuItem onClick={() => setFilterPayment('all')} className="text-right text-[11px] font-bold p-2.5 justify-end rounded-lg transition-colors cursor-pointer text-slate-700 dark:text-slate-300">هەمی بارودۆخێن ژمێریاری</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setFilterPayment('paid')} className="text-right text-[11px] font-bold p-2.5 justify-end rounded-lg text-emerald-600 hover:bg-emerald-500/10 transition-colors cursor-pointer">پاره هاتیەدان</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setFilterPayment('unpaid')} className="text-right text-[11px] font-bold p-2.5 justify-end rounded-lg text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer">پاره نەهاتیەدان</DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setFilterPayment('not_reached_accounting')} className="text-right text-[11px] font-bold p-2.5 justify-end rounded-lg text-amber-500 hover:bg-amber-500/10 transition-colors cursor-pointer">نەگەهشتییە ژمێریاریێ</DropdownMenuItem>
-              </DropdownMenuContent>
-             </DropdownMenu>
+            {/* Date Filter & Clear button */}
+            <div className="space-y-1.5 flex flex-col justify-end">
+              <label className="text-[10px] font-extrabold text-slate-400 dark:text-slate-500 mr-1 block">رۆژژمێر (ماوە)</label>
+              <div className="flex items-center justify-between border border-slate-200/60 dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 px-2.5 h-10 text-[10px] font-bold text-slate-700 dark:text-slate-300 shadow-2xs w-full">
+                <Calendar className="h-3.5 w-3.5 text-primary opacity-70 shrink-0" />
+                <div className="flex items-center gap-1 min-w-0 flex-1 justify-end">
+                  <span className="opacity-40 select-none mr-0.5 shrink-0">ژ:</span>
+                  <input 
+                    type="date" 
+                    value={filterStartDate} 
+                    onChange={(e) => setFilterStartDate(e.target.value)}
+                    className="bg-transparent border-none outline-none text-[10px] font-bold text-slate-800 dark:text-slate-200 w-[78px] text-right [color-scheme:light] dark:[color-scheme:dark] shrink-0"
+                  />
+                  <span className="opacity-40 select-none mx-0.5 shrink-0">بۆ:</span>
+                  <input 
+                    type="date" 
+                    value={filterEndDate} 
+                    onChange={(e) => setFilterEndDate(e.target.value)}
+                    className="bg-transparent border-none outline-none text-[10px] font-bold text-slate-800 dark:text-slate-200 w-[78px] text-right [color-scheme:light] dark:[color-scheme:dark] shrink-0"
+                  />
+                </div>
+                {(filterStartDate || filterEndDate) && (
+                  <button 
+                    type="button"
+                    onClick={() => { setFilterStartDate(''); setFilterEndDate(''); }}
+                    className="text-slate-400 hover:text-rose-500 transition-colors p-0.5 cursor-pointer ml-1 shrink-0"
+                  >
+                    <XCircle className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        ) : null}
 
-             {/* Clear All Button */}
-             {(filterCompany || filterDepartment || filterStartDate || filterEndDate || filterPayment !== 'all' || filterSupervisor || filterTestLocation) && (
-               <Button 
-                 variant="ghost" 
-                 size="sm" 
-                 onClick={() => {
-                   setFilterCompany(null);
-                   setFilterProject(null);
-                   setFilterDepartment(null);
-                   setFilterPayment('all');
-                   setFilterStartDate('');
-                   setFilterEndDate('');
-                   setFilterSupervisor(null);
-                   setFilterTestLocation('');
-                 }}
-                 className="h-9 px-3 rounded-xl font-bold text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/20 text-[10px] gap-1 transition-all active:scale-95 cursor-pointer"
-               >
-                 <XCircle className="h-4 w-4" />
-                 پاککرنا فلتەران
-               </Button>
-             )}
+        {reportMode === 'samples' && (filterCompany || filterDepartment || filterStartDate || filterEndDate || filterPayment !== 'all' || filterSupervisor || filterTestLocation) && (
+          <div className="flex items-center justify-between border-t border-slate-100 dark:border-slate-800/40 mt-4 pt-3">
+            <div className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
+              <span>ئەنجامێن هاتینە پاڵاوتن:</span>
+              <span className="bg-primary/10 text-primary px-2.5 py-0.5 rounded-full font-black font-sans">{sortedSamples.length} نمونە</span>
+            </div>
+            <Button 
+              variant="ghost" 
+              size="sm" 
+              onClick={() => {
+                setFilterCompany(null);
+                setFilterProject(null);
+                setFilterDepartment(null);
+                setFilterPayment('all');
+                setFilterStartDate('');
+                setFilterEndDate('');
+                setFilterSupervisor(null);
+                setFilterTestLocation('');
+              }}
+              className="h-8 px-3 rounded-lg font-black text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/20 text-[10px] gap-1 transition-all active:scale-95 cursor-pointer"
+            >
+              <XCircle className="h-3.5 w-3.5" />
+              پاککرنا فلتەران
+            </Button>
           </div>
         )}
       </div>
@@ -1743,82 +1811,121 @@ export function ReportsView({ currentUserProfile, onNavigate }: { currentUserPro
                 </motion.div>
               )}
 
-              <div className="space-y-3">
-                <Label className="text-xs font-bold text-muted-foreground mr-1">ڕائێخستنا ڕاپۆرتێ (مەلەفێ PDF)</Label>
-                
-                <div className="grid grid-cols-1 gap-4">
-                  {/* File Upload Drop Area with Drag & Drop events support */}
-                  <label 
-                    onDragOver={handleDragOver}
-                    onDragLeave={handleDragLeave}
-                    onDrop={handleDrop}
+              <div className="space-y-4">
+                <div className="flex bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl w-full border border-slate-200/50 dark:border-slate-700/50">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!(foundSample && !foundSample.isPaid)) {
+                        setPdfMode('file');
+                      }
+                    }}
+                    disabled={foundSample && !foundSample.isPaid}
                     className={cn(
-                      "border-2 border-dashed rounded-xl p-6 flex flex-col items-center justify-center gap-2 cursor-pointer transition-all group relative overflow-hidden",
-                      foundSample && !foundSample.isPaid
-                        ? "opacity-40 bg-muted cursor-not-allowed pointer-events-none border-border"
-                        : isDragging 
-                          ? "border-primary bg-primary/5 scale-[1.02] shadow-inner" 
-                          : "border-border hover:border-primary/50 dark:hover:border-primary/30 bg-muted/20 hover:bg-primary/[0.02]"
+                      "flex-1 text-center py-2 text-[11px] font-black rounded-lg transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed",
+                      pdfMode === 'file' 
+                        ? "bg-white dark:bg-slate-900 text-primary shadow-sm border border-slate-200/30 dark:border-slate-800/30" 
+                        : "text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
                     )}
                   >
-                    <input 
-                      type="file" 
-                      accept=".pdf" 
-                      className="hidden" 
-                      onChange={handleFileChange} 
-                      disabled={foundSample && !foundSample.isPaid}
-                    />
-                    <div className="h-10 w-10 rounded-xl bg-primary/5 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
-                      <FileUp className="h-5 w-5" />
-                    </div>
-                    <div className="text-center">
-                      <p className="text-xs font-bold text-foreground">فایلا سکەنکەری PDF باربکە</p>
-                      <p className="text-[10px] text-muted-foreground/60 mt-1">بکێشه لێرە یان کلیک بکە بۆ هەلبژاردنێ (ماکسیمم 1.5 MB)</p>
-                    </div>
-                  </label>
+                    بارکرنا فایلێ لۆکاڵی (Local Upload)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (!(foundSample && !foundSample.isPaid)) {
+                        setPdfMode('url');
+                      }
+                    }}
+                    disabled={foundSample && !foundSample.isPaid}
+                    className={cn(
+                      "flex-1 text-center py-2 text-[11px] font-black rounded-lg transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed",
+                      pdfMode === 'url' 
+                        ? "bg-white dark:bg-slate-900 text-primary shadow-sm border border-slate-200/30 dark:border-slate-800/30" 
+                        : "text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
+                    )}
+                  >
+                    لینکێ سەر هێڵ (Online URL)
+                  </button>
+                </div>
 
-                  {/* Show preview info if PDF is loaded */}
-                  {newReport.pdfUrl && (
-                    <div className="p-4 rounded-xl bg-primary/15 border border-primary/20 flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <div className="h-9 w-9 rounded-xl bg-primary/20 text-primary flex items-center justify-center">
-                          <CheckCircle2 className="h-5 w-5" />
-                        </div>
-                        <div className="text-right">
-                          <p className="text-xs font-bold text-foreground">ڕابۆرت ب سەرکەفتن هاتە ئامادەکرن</p>
-                          <p className="text-[10px] text-muted-foreground font-mono max-w-[280px] truncate">
-                            {newReport.pdfUrl.startsWith('data:') ? 'داتایا فایلا بارکری (Local File)' : newReport.pdfUrl}
-                          </p>
-                        </div>
-                      </div>
-                      <Button 
-                        type="button" 
-                        variant="ghost" 
-                        size="sm" 
-                        className="h-8 rounded-lg hover:bg-rose-500/10 text-rose-500 cursor-pointer text-xs font-bold"
-                        onClick={() => setNewReport(prev => ({ ...prev, pdfUrl: '' }))}
+                <div className="grid grid-cols-1 gap-4">
+                  {pdfMode === 'file' ? (
+                    <>
+                      {/* File Upload Drop Area with Drag & Drop events support */}
+                      <label 
+                        onDragOver={handleDragOver}
+                        onDragLeave={handleDragLeave}
+                        onDrop={handleDrop}
+                        className={cn(
+                          "border-2 border-dashed rounded-xl p-6 flex flex-col items-center justify-center gap-2 cursor-pointer transition-all group relative overflow-hidden",
+                          foundSample && !foundSample.isPaid
+                            ? "opacity-40 bg-muted cursor-not-allowed pointer-events-none border-border"
+                            : isDragging 
+                              ? "border-primary bg-primary/5 scale-[1.02] shadow-inner" 
+                              : "border-border hover:border-primary/50 dark:hover:border-primary/30 bg-muted/20 hover:bg-primary/[0.02]"
+                        )}
                       >
-                        ژێبرن
-                      </Button>
+                        <input 
+                          type="file" 
+                          accept=".pdf" 
+                          className="hidden" 
+                          onChange={handleFileChange} 
+                          disabled={foundSample && !foundSample.isPaid}
+                        />
+                        <div className="h-10 w-10 rounded-xl bg-primary/5 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
+                          <FileUp className="h-5 w-5" />
+                        </div>
+                        <div className="text-center">
+                          <p className="text-xs font-bold text-foreground">فایلا سکەنکەری PDF باربکە</p>
+                          <p className="text-[10px] text-muted-foreground/60 mt-1">بکێشه لێرە یان کلیک بکە بۆ هەلبژاردنێ (ماکسیمم 1.5 MB)</p>
+                        </div>
+                      </label>
+
+                      {/* Show preview info if PDF is loaded */}
+                      {newReport.pdfUrl && newReport.pdfUrl.startsWith('data:') && (
+                        <div className="p-4 rounded-xl bg-primary/15 border border-primary/20 flex items-center justify-between">
+                          <div className="flex items-center gap-3">
+                            <div className="h-9 w-9 rounded-xl bg-primary/20 text-primary flex items-center justify-center">
+                              <CheckCircle2 className="h-5 w-5" />
+                            </div>
+                            <div className="text-right">
+                              <p className="text-xs font-bold text-foreground">ڕابۆرت ب سەرکەفتن هاتە ئامادەکرن</p>
+                              <p className="text-[10px] text-muted-foreground font-mono max-w-[280px] truncate">
+                                داتایا فایلا بارکری (Local File)
+                              </p>
+                            </div>
+                          </div>
+                          <Button 
+                            type="button" 
+                            variant="ghost" 
+                            size="sm" 
+                            className="h-8 rounded-lg hover:bg-rose-500/10 text-rose-500 cursor-pointer text-xs font-bold"
+                            onClick={() => setNewReport(prev => ({ ...prev, pdfUrl: '' }))}
+                          >
+                            ژێبرن
+                          </Button>
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    /* Alternative URL Input Option */
+                    <div className="space-y-2">
+                      <Label className="text-xs font-bold text-muted-foreground mr-1">لینکێ ڕاپۆرتێ (URL)</Label>
+                      <div className="relative group">
+                        <div className="absolute right-3.5 top-1/2 -translate-y-1/2">
+                          <Download className="h-4 w-4 text-muted-foreground/40 group-focus-within:text-primary transition-colors pointer-events-none" />
+                        </div>
+                        <Input 
+                          placeholder="لینکێ لێرە بنڤیسە..." 
+                          value={newReport.pdfUrl.startsWith('data:') ? '' : newReport.pdfUrl}
+                          onChange={(e) => setNewReport({...newReport, pdfUrl: e.target.value})}
+                          disabled={foundSample && !foundSample.isPaid}
+                          className="h-10 pr-10 rounded-xl border-border bg-background text-right text-sm font-mono font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                        />
+                      </div>
                     </div>
                   )}
-
-                  {/* Alternative URL Input Option */}
-                  <div className="space-y-2">
-                    <Label className="text-xs font-bold text-muted-foreground mr-1">ڕێکارێ بەدیل: لینکێ ڕاپۆرتێ (URL)</Label>
-                    <div className="relative group">
-                      <div className="absolute right-3.5 top-1/2 -translate-y-1/2">
-                        <Download className="h-4 w-4 text-muted-foreground/40 group-focus-within:text-primary transition-colors pointer-events-none" />
-                      </div>
-                      <Input 
-                        placeholder="لینکێ لێرە بنڤیسە..." 
-                        value={newReport.pdfUrl.startsWith('data:') ? '' : newReport.pdfUrl}
-                        onChange={(e) => setNewReport({...newReport, pdfUrl: e.target.value})}
-                        disabled={foundSample && !foundSample.isPaid}
-                        className="h-10 pr-10 rounded-xl border-border bg-background text-right text-sm font-mono font-medium disabled:opacity-50 disabled:cursor-not-allowed"
-                      />
-                    </div>
-                  </div>
                 </div>
               </div>
 
@@ -1890,7 +1997,7 @@ export function ReportsView({ currentUserProfile, onNavigate }: { currentUserPro
                     )}
                     onClick={() => setShowDetailsSidebar(!showDetailsSidebar)}
                   >
-                    <Activity className="h-4 w-4" />
+                    <Eye className="h-4 w-4" />
                     <span>{showDetailsSidebar ? "شاردنەوەیا زانیاریان" : "پیشاندانا زانیاریان"}</span>
                   </Button>
                 )}
@@ -2037,28 +2144,17 @@ export function ReportsView({ currentUserProfile, onNavigate }: { currentUserPro
                     </div>
                   )}
 
-                  <div className="space-y-3.5 pt-1 border-t border-border/20 mt-4">
-                    <div className="p-3 rounded-xl bg-amber-500/[0.08] border border-amber-500/20 text-amber-600 dark:text-amber-400">
-                      <p className="text-[10.5px] font-bold leading-relaxed flex gap-1.5 items-start">
-                        <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 animate-bounce" />
-                        <span>ئەگەر فایل ل ژێر دیار نەبوو، ژبەر ڕێگریێن پاراستنا برۆزەری (Security Blockers) یە.</span>
-                      </p>
-                    </div>
-                    
-                    <div className="space-y-1">
-                      <h3 className="text-xs font-black text-foreground border-r-2 border-emerald-500 pr-2">ڕێنماییێن بینینێ:</h3>
-                      <p className="text-[10.5px] text-muted-foreground/90 leading-relaxed font-bold">
-                        بۆ دیتنا ڕاستەوخۆ ب کوالێتییا بەرز و ب بێ چ ڕێگری، ل سەر دوگمێ سەوزێ یێ ل خوارێ کلیک بکە بۆ ڤەکرنا ڕاپۆرتێ د لاپەڕەیەکی نوودا.
-                      </p>
-                    </div>
+                  <div className="space-y-3 pt-1 border-t border-border/20 mt-4">
+                    <p className="text-[11px] text-muted-foreground leading-relaxed font-bold text-center">
+                      بۆ دیتنا ڕاستەوخۆ ب کوالێتییا بەرزتر و فەرمی، ل سەر دوگمێ ل خوارێ کلیک بکە بۆ ڤەکرنا ڕاپۆرتێ د لاپەڕەیەکی نوودا.
+                    </p>
                   </div>
                 </div>
 
                 <div className="space-y-3 mt-4">
-                  {/* Primary Action to view in New Tab */}
                   <Button
                     type="button"
-                    className="w-full h-12 rounded-xl font-black text-xs gap-2 bg-emerald-500 text-white hover:bg-emerald-600 active:scale-95 transition-all shadow-md shadow-emerald-500/15 cursor-pointer flex items-center justify-center animate-pulse"
+                    className="w-full h-11 rounded-xl font-black text-xs gap-2 bg-emerald-500 text-white hover:bg-emerald-600 active:scale-95 transition-all shadow-sm cursor-pointer flex items-center justify-center"
                     onClick={() => {
                       openReportInNewTab(previewPdfUrl || '', previewLabCode);
                     }}
@@ -2066,39 +2162,12 @@ export function ReportsView({ currentUserProfile, onNavigate }: { currentUserPro
                     <ExternalLink className="h-4 w-4" />
                     <span>ڤەکرن د لاپەڕەیەکی نوودا</span>
                   </Button>
-
-
                 </div>
               </div>
               )}
 
               {/* Real Preview Container */}
               <div className="flex-1 h-full min-h-0 relative bg-slate-900/95 dark:bg-slate-950 flex flex-col p-2 gap-2" dir="rtl">
-                {/* Brave / Browser blocker Quick Help Bar */}
-                <div className="w-full bg-amber-500/[0.08] dark:bg-amber-500/[0.05] border border-amber-500/25 rounded-xl px-4 py-2.5 flex flex-col sm:flex-row items-center justify-between gap-3 text-right shrink-0 select-none">
-                  <div className="flex items-center gap-3 text-right w-full sm:w-auto">
-                    <AlertTriangle className="h-5 w-5 text-amber-500 shrink-0 animate-pulse" />
-                    <div className="text-right">
-                      <p className="text-[11.5px] font-black text-amber-500 dark:text-amber-400 leading-tight">ڕێگریا برۆزەری (Brave Shields Blocked)؟</p>
-                      <p className="text-[10px] text-amber-600/85 dark:text-amber-300/80 font-bold mt-0.5 leading-tight">ئەگەر فایل ل ژێر دیار نەبوو، پاراستنا برۆزەری (Brave Shields) ل سەرێ لایێ ڕاستێ بکوژێنە یان دوگمێ سەوز کلیک بکە.</p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2 w-full sm:w-auto shrink-0 justify-end">
-                    <Button
-                      type="button"
-                      size="sm"
-                      className="h-8.5 px-4 rounded-lg font-black text-[10.5px] gap-1.5 bg-emerald-500 hover:bg-emerald-600 text-white cursor-pointer transition-all shadow-md shadow-emerald-500/20"
-                      onClick={() => {
-                        openReportInNewTab(previewPdfUrl || '', previewLabCode);
-                      }}
-                    >
-                      <ExternalLink className="h-3.5 w-3.5" />
-                      <span>ڤەکرن د لاپەڕەیەکی نوودا</span>
-                    </Button>
-
-                  </div>
-                </div>
-
                 <div className="flex-1 min-h-0 w-full rounded-xl overflow-hidden border border-white/[0.08] bg-white shadow-2xl relative">
                   {previewPdfUrl.startsWith('data:application/pdf') || previewPdfUrl.includes('.pdf') || safeUrl.startsWith('blob:') ? (
                     <object

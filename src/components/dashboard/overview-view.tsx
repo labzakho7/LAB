@@ -104,13 +104,13 @@ const CustomChartTooltip = ({ active, payload, label }: any) => {
 
 const PIE_COLORS = [
   '#3b82f6', // blue
+  '#0ea5e9', // sky blue
   '#10b981', // emerald
+  '#8b5cf6', // purple
   '#f59e0b', // amber
-  '#6366f1', // indigo
   '#ef4444', // rose
-  '#8b5cf6', // violet
-  '#ec4899', // pink
   '#14b8a6', // teal
+  '#6366f1', // indigo
 ];
 
 const CustomPieTooltip = ({ active, payload }: any) => {
@@ -248,6 +248,7 @@ export function OverviewView({ stats, currentUserProfile, onNavigate, labSection
   const [yearlyTotalRevenue, setYearlyTotalRevenue] = React.useState(0);
   const [yearlyTotalPaid, setYearlyTotalPaid] = React.useState(0);
   const [yearlyTotalUnpaid, setYearlyTotalUnpaid] = React.useState(0);
+  const [yearlyTotalReports, setYearlyTotalReports] = React.useState(0);
 
   const [selectedMonth, setSelectedMonth] = React.useState<number>(new Date().getMonth());
   const [selectedYear, setSelectedYear] = React.useState<number>(new Date().getFullYear());
@@ -338,8 +339,10 @@ export function OverviewView({ stats, currentUserProfile, onNavigate, labSection
       let samplesSum = 0;
       let paidSum = 0;
       let unpaidSum = 0;
+      let yearlyReportsSum = 0;
 
       latestSamples.forEach(sample => {
+        const hasReport = !!(sample.report?.pdfUrl);
         if (sample.receivedDate) {
           const parts = sample.receivedDate.split('-');
           if (parts.length === 3) {
@@ -351,6 +354,9 @@ export function OverviewView({ stats, currentUserProfile, onNavigate, labSection
               if (daysMap[sDay]) {
                 daysMap[sDay].samples += 1;
               }
+            }
+            if (sYear === year && hasReport) {
+              yearlyReportsSum += 1;
             }
           }
         }
@@ -401,6 +407,7 @@ export function OverviewView({ stats, currentUserProfile, onNavigate, labSection
       setYearlyTotalPaid(yearlyPaidSum);
       setYearlyTotalUnpaid(yearlyUnpaidSum);
       setYearlyTotalRevenue(yearlyPaidSum + yearlyUnpaidSum);
+      setYearlyTotalReports(yearlyReportsSum);
 
       // Extract fresh list of 5 most recent samples & their associated payment status
       const sortedRecent = [...latestSamples]
@@ -540,218 +547,166 @@ export function OverviewView({ stats, currentUserProfile, onNavigate, labSection
       </motion.div>
 
       {/* 2. Premium Grid of Cards - Elegant and Clean like the requested design */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-4 2xl:grid-cols-7 gap-4.5 shrink-0">
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-5 shrink-0">
         
-        {/* Metric Card 1: Expected Revenue */}
+        {/* Metric Card 1: Total Annual Revenue */}
         <motion.div 
           whileHover={{ y: -4, scale: 1.01 }}
           transition={{ type: "spring", stiffness: 350, damping: 22 }}
-          className="group bg-white dark:bg-slate-900 border border-slate-150 dark:border-slate-800/80 rounded-[22px] p-5 shadow-sm hover:shadow-md transition-all duration-300 flex items-center justify-between gap-4 font-sans"
+          className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800/80 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all duration-300 flex flex-col justify-between gap-4"
         >
-          <div className="h-12 w-12 rounded-full bg-indigo-50 dark:bg-indigo-950/40 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 shadow-sm">
-            <TrendingUp className="h-6 w-6" />
-          </div>
-          <div className="text-right flex-1 min-w-0 space-y-1">
-            <h4 className="text-slate-400 dark:text-slate-500 font-bold text-[11px] uppercase tracking-wide truncate">داهاتێ خەملاندی</h4>
-            <div className="flex items-baseline justify-end gap-1 flex-wrap">
-              <span className="text-[17px] xl:text-[18px] 2xl:text-[20px] font-sans font-black text-slate-800 dark:text-slate-100 tracking-tight leading-none">
-                {(stats.totalRevenue || 0).toLocaleString()}
-              </span>
-              <span className="text-[10px] font-black text-slate-400 dark:text-slate-500 select-none">IQD</span>
+          <div className="flex items-center justify-between gap-2">
+            <div className="h-10 w-10 rounded-full bg-purple-50 text-purple-600 dark:bg-purple-950/40 dark:text-purple-400 flex items-center justify-center shrink-0">
+              <BadgeDollarSign className="h-5 w-5" />
             </div>
-            <span className="text-[10px] text-slate-400 dark:text-slate-500 block font-bold truncate">کۆى گشتی داهاتێ پڕۆژان</span>
+            <span className="text-[10px] font-black px-2 py-0.5 bg-purple-55/5 text-purple-600 dark:text-purple-450 rounded-md">هەمی سالان</span>
+          </div>
+          <div className="text-right space-y-1">
+            <h4 className="text-slate-400 dark:text-slate-500 font-bold text-[11px] uppercase tracking-wide truncate">داهاتێ هەمی سالان</h4>
+            <div className="text-[17px] font-black text-[#0f172a] dark:text-white tracking-tight leading-none font-sans">
+              {stats.totalRevenue ? stats.totalRevenue.toLocaleString() : "0"} <span className="text-[9px] font-bold text-slate-450">IQD</span>
+            </div>
           </div>
         </motion.div>
 
-        {/* Metric Card 2: Collected Funds (Paid) */}
+        {/* Metric Card 2: Current Year Revenue */}
         <motion.div 
           whileHover={{ y: -4, scale: 1.01 }}
           transition={{ type: "spring", stiffness: 350, damping: 22 }}
-          className="group bg-white dark:bg-slate-900 border border-slate-150 dark:border-slate-800/80 rounded-[22px] p-5 shadow-sm hover:shadow-md transition-all duration-300 flex items-center justify-between gap-4 font-sans"
+          className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800/80 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all duration-300 flex flex-col justify-between gap-4"
         >
-          <div className="h-12 w-12 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 shadow-sm">
-            <BadgeDollarSign className="h-6 w-6" />
-          </div>
-          <div className="text-right flex-1 min-w-0 space-y-1">
-            <h4 className="text-slate-400 dark:text-slate-500 font-bold text-[11px] uppercase tracking-wide truncate">پارێن وەرگرتی</h4>
-            <div className="flex items-baseline justify-end gap-1 flex-wrap">
-              <span className="text-[17px] xl:text-[18px] 2xl:text-[20px] font-sans font-black text-emerald-600 dark:text-emerald-400 tracking-tight leading-none">
-                {(stats.totalPaid || 0).toLocaleString()}
-              </span>
-              <span className="text-[10px] font-black text-emerald-550 dark:text-emerald-400 select-none">IQD</span>
+          <div className="flex items-center justify-between gap-2">
+            <div className="h-10 w-10 rounded-full bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400 flex items-center justify-center shrink-0">
+              <TrendingUp className="h-5 w-5" />
             </div>
-            <span className="text-[10px] text-emerald-600 dark:text-emerald-400 block font-black truncate">
-              {stats.totalRevenue ? Math.round(((stats.totalPaid || 0) / stats.totalRevenue) * 100) : 0}% ڕێژەیا وەرگرتنێ
-            </span>
+            <span className="text-[10px] font-black px-2 py-0.5 bg-emerald-55/5 text-emerald-600 dark:text-emerald-450 rounded-md">{selectedYear}</span>
+          </div>
+          <div className="text-right space-y-1">
+            <h4 className="text-slate-400 dark:text-slate-500 font-bold text-[11px] uppercase tracking-wide truncate">داهاتێ ئەڤ سالە</h4>
+            <div className="text-[17px] font-black text-[#0f172a] dark:text-white tracking-tight leading-none font-sans">
+              {yearlyTotalRevenue ? yearlyTotalRevenue.toLocaleString() : "0"} <span className="text-[9px] font-bold text-slate-450">IQD</span>
+            </div>
           </div>
         </motion.div>
 
-        {/* Metric Card 3: Outstanding Debit (Unpaid) */}
+        {/* Metric Card 3: Unpaid Revenue */}
         <motion.div 
           whileHover={{ y: -4, scale: 1.01 }}
           transition={{ type: "spring", stiffness: 350, damping: 22 }}
-          className="group bg-white dark:bg-slate-900 border border-slate-150 dark:border-slate-800/80 rounded-[22px] p-5 shadow-sm hover:shadow-md transition-all duration-300 flex items-center justify-between gap-4 font-sans"
+          className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800/80 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all duration-300 flex flex-col justify-between gap-4"
         >
-          <div className="h-12 w-12 rounded-full bg-rose-50 dark:bg-rose-950/40 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0 shadow-sm">
-            <AlertCircle className="h-6 w-6" />
-          </div>
-          <div className="text-right flex-1 min-w-0 space-y-1">
-            <h4 className="text-slate-400 dark:text-slate-500 font-bold text-[11px] uppercase tracking-wide truncate">پارێن نەداین</h4>
-            <div className="flex items-baseline justify-end gap-1 flex-wrap">
-              <span className="text-[17px] xl:text-[18px] 2xl:text-[20px] font-sans font-black text-rose-600 dark:text-rose-400 tracking-tight leading-none">
-                {(stats.totalUnpaid || 0).toLocaleString()}
-              </span>
-              <span className="text-[10px] font-black text-rose-500 dark:text-rose-400 select-none">IQD</span>
+          <div className="flex items-center justify-between gap-2">
+            <div className="h-10 w-10 rounded-full bg-rose-50 text-rose-600 dark:bg-rose-950/40 dark:text-rose-400 flex items-center justify-center shrink-0">
+              <AlertCircle className="h-5 w-5" />
             </div>
-            <span className="text-[10px] text-rose-500 dark:text-rose-400 block font-bold truncate">باقییێ ل سەر کۆمپانیان</span>
+            <span className="text-[10px] font-black px-2 py-0.5 bg-rose-55/5 text-rose-600 dark:text-rose-450 rounded-md">نەداین</span>
+          </div>
+          <div className="text-right space-y-1">
+            <h4 className="text-slate-400 dark:text-slate-500 font-bold text-[11px] uppercase tracking-wide truncate">پارێ نەهاتیەدان</h4>
+            <div className="text-[17px] font-black text-[#0f172a] dark:text-white tracking-tight leading-none font-sans">
+              {stats.totalUnpaid ? stats.totalUnpaid.toLocaleString() : "0"} <span className="text-[9px] font-bold text-slate-450">IQD</span>
+            </div>
           </div>
         </motion.div>
 
-        {/* Metric Card 4: Yearly Revenue */}
+        {/* Metric Card 4: All-time Reports */}
         <motion.div 
           whileHover={{ y: -4, scale: 1.01 }}
           transition={{ type: "spring", stiffness: 350, damping: 22 }}
-          className="group bg-white dark:bg-slate-900 border border-slate-150 dark:border-slate-800/80 rounded-[22px] p-5 shadow-sm hover:shadow-md transition-all duration-300 flex items-center justify-between gap-4 font-sans"
+          className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800/80 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all duration-300 flex flex-col justify-between gap-4"
         >
-          <div className="h-12 w-12 rounded-full bg-violet-50 dark:bg-violet-950/40 text-violet-600 dark:text-violet-400 flex items-center justify-center shrink-0 shadow-sm">
-            <BarChart3 className="h-6 w-6" />
-          </div>
-          <div className="text-right flex-1 min-w-0 space-y-1">
-            <h4 className="text-slate-400 dark:text-slate-500 font-bold text-[11px] uppercase tracking-wide truncate">داهاتێ سالانە</h4>
-            <div className="flex items-baseline justify-end gap-1 flex-wrap">
-              <span className="text-[17px] xl:text-[18px] 2xl:text-[20px] font-sans font-black text-violet-600 dark:text-violet-400 tracking-tight leading-none">
-                {(yearlyTotalRevenue || 0).toLocaleString()}
-              </span>
-              <span className="text-[10px] font-black text-slate-400 dark:text-slate-500 select-none">IQD</span>
+          <div className="flex items-center justify-between gap-2">
+            <div className="h-10 w-10 rounded-full bg-sky-50 text-sky-600 dark:bg-sky-950/40 dark:text-sky-400 flex items-center justify-center shrink-0">
+              <FileSpreadsheet className="h-5 w-5" />
             </div>
-            <span className="text-[10px] text-slate-400 dark:text-slate-500 block font-bold truncate">داهاتێ سالا {selectedYear}</span>
+            <span className="text-[10px] font-black px-2 py-0.5 bg-sky-55/5 text-sky-600 dark:text-sky-450 rounded-md">کۆم</span>
+          </div>
+          <div className="text-right space-y-1">
+            <h4 className="text-slate-400 dark:text-slate-500 font-bold text-[11px] uppercase tracking-wide truncate">راپورتا هەمی سالان</h4>
+            <div className="text-[17px] font-black text-[#0f172a] dark:text-white tracking-tight leading-none font-sans">
+              {stats.totalReports ? stats.totalReports.toLocaleString() : "0"} <span className="text-[10px] font-bold text-slate-400">ڕاپۆرت</span>
+            </div>
           </div>
         </motion.div>
 
-        {/* Metric Card 5: Total Samples */}
+        {/* Metric Card 5: Current Year Reports */}
         <motion.div 
           whileHover={{ y: -4, scale: 1.01 }}
           transition={{ type: "spring", stiffness: 350, damping: 22 }}
-          className="group bg-white dark:bg-slate-900 border border-slate-150 dark:border-slate-800/80 rounded-[22px] p-4 sm:p-5 shadow-sm hover:shadow-md transition-all duration-300 flex flex-col justify-between gap-3 font-sans relative overflow-hidden"
+          className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800/80 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all duration-300 flex flex-col justify-between gap-4"
         >
-          <div className="flex items-center justify-between gap-4 w-full relative z-10">
-            <div className="h-12 w-12 rounded-full bg-teal-50 dark:bg-teal-950/40 text-teal-600 dark:text-teal-400 flex items-center justify-center shrink-0 shadow-sm transition-transform duration-300 group-hover:scale-105">
-              <Activity className="h-6 w-6" />
+          <div className="flex items-center justify-between gap-2">
+            <div className="h-10 w-10 rounded-full bg-blue-50 text-blue-600 dark:bg-blue-950/40 dark:text-blue-400 flex items-center justify-center shrink-0">
+              <CheckCircle className="h-5 w-5" />
             </div>
-            <div className="text-right flex-1 min-w-0 space-y-1">
-              <h4 className="text-slate-400 dark:text-slate-500 font-bold text-[11px] uppercase tracking-wide truncate">نمونەیێن گشتی</h4>
-              <div className="flex items-baseline justify-end gap-1 flex-wrap">
-                <span className="text-[17px] xl:text-[18px] 2xl:text-[20px] font-sans font-black text-teal-600 dark:text-teal-400 tracking-tight leading-none">
-                  {(stats.totalSamples || 0).toLocaleString()}
-                </span>
-                <span className="text-[10px] font-black text-slate-400 dark:text-slate-500 select-none">نمونە</span>
-              </div>
-              <span className="text-[10px] text-slate-400 dark:text-slate-500 block font-bold truncate">کۆى گشتى نمونەیێن تاقیگەهێ</span>
-            </div>
+            <span className="text-[10px] font-black px-2 py-0.5 bg-blue-55/5 text-blue-600 dark:text-blue-450 rounded-md">{selectedYear}</span>
           </div>
-
-          {/* Mini Sparkline Chart */}
-          <div className="h-10 w-full -mb-2 -mx-1 pt-1">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={sparklineData}>
-                <defs>
-                  <linearGradient id="tealSparkline" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#0d9488" stopOpacity={0.35}/>
-                    <stop offset="95%" stopColor="#0d9488" stopOpacity={0.0}/>
-                  </linearGradient>
-                </defs>
-                <Area 
-                  type="monotone" 
-                  dataKey="samples" 
-                  stroke="#0d9488" 
-                  strokeWidth={2} 
-                  fillOpacity={1} 
-                  fill="url(#tealSparkline)" 
-                />
-              </AreaChart>
-            </ResponsiveContainer>
+          <div className="text-right space-y-1">
+            <h4 className="text-slate-400 dark:text-slate-500 font-bold text-[11px] uppercase tracking-wide truncate">راپورتا ئەڤ سالە</h4>
+            <div className="text-[17px] font-black text-[#0f172a] dark:text-white tracking-tight leading-none font-sans">
+              {yearlyTotalReports ? yearlyTotalReports.toLocaleString() : "0"} <span className="text-[10px] font-bold text-slate-400">ڕاپۆرت</span>
+            </div>
           </div>
         </motion.div>
 
-        {/* Metric Card 6: Total Reports */}
+        {/* Metric Card 6: Test Count */}
         <motion.div 
           whileHover={{ y: -4, scale: 1.01 }}
           transition={{ type: "spring", stiffness: 350, damping: 22 }}
-          className="group bg-white dark:bg-slate-900 border border-slate-150 dark:border-slate-800/80 rounded-[22px] p-5 shadow-sm hover:shadow-md transition-all duration-300 flex items-center justify-between gap-4 font-sans"
+          className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800/80 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all duration-300 flex flex-col justify-between gap-4"
         >
-          <div className="h-12 w-12 rounded-full bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 shadow-sm">
-            <FileSpreadsheet className="h-6 w-6" />
-          </div>
-          <div className="text-right flex-1 min-w-0 space-y-1">
-            <h4 className="text-slate-400 dark:text-slate-500 font-bold text-[11px] uppercase tracking-wide truncate">کۆما ڕاپۆرتان</h4>
-            <div className="flex items-baseline justify-end gap-1 flex-wrap">
-              <span className="text-[17px] xl:text-[18px] 2xl:text-[20px] font-sans font-black text-blue-600 dark:text-blue-400 tracking-tight leading-none">
-                {(stats.totalReports || 0).toLocaleString()}
-              </span>
-              <span className="text-[10px] font-black text-slate-400 dark:text-slate-500 select-none">ڕاپۆرت</span>
+          <div className="flex items-center justify-between gap-2">
+            <div className="h-10 w-10 rounded-full bg-amber-50 text-amber-600 dark:bg-amber-950/40 dark:text-amber-400 flex items-center justify-center shrink-0">
+              <FlaskConical className="h-5 w-5" />
             </div>
-            <span className="text-[10px] text-slate-400 dark:text-slate-500 block font-bold truncate">ڕاپۆرتێن تەواوکری</span>
+            <span className="text-[10px] font-black px-2 py-0.5 bg-amber-55/5 text-amber-600 dark:text-amber-450 rounded-md">تاقیکاری</span>
+          </div>
+          <div className="text-right space-y-1">
+            <h4 className="text-slate-400 dark:text-slate-500 font-bold text-[11px] uppercase tracking-wide truncate">ژمارا تێستان</h4>
+            <div className="text-[17px] font-black text-[#0f172a] dark:text-white tracking-tight leading-none font-sans">
+              {(stats.totalTests || docsCount.tests || 0).toLocaleString()} <span className="text-[10px] font-bold text-slate-400">پشکنین</span>
+            </div>
           </div>
         </motion.div>
 
-        {/* Metric Card 7: Available Tests */}
-        <motion.div 
-          whileHover={{ y: -4, scale: 1.01 }}
-          transition={{ type: "spring", stiffness: 350, damping: 22 }}
-          className="group bg-white dark:bg-slate-900 border border-slate-150 dark:border-slate-800/80 rounded-[22px] p-5 shadow-sm hover:shadow-md transition-all duration-300 flex items-center justify-between gap-4 font-sans"
-        >
-          <div className="h-12 w-12 rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-500 flex items-center justify-center shrink-0 shadow-sm">
-            <FlaskConical className="h-6 w-6" />
-          </div>
-          <div className="text-right flex-1 min-w-0 space-y-1">
-            <h4 className="text-slate-400 dark:text-slate-500 font-bold text-[11px] uppercase tracking-wide truncate">کۆما پشکنینان</h4>
-            <div className="flex items-baseline justify-end gap-1 flex-wrap">
-              <span className="text-[17px] xl:text-[18px] 2xl:text-[20px] font-sans font-black text-amber-600 dark:text-amber-550 tracking-tight leading-none">
-                {(docsCount.tests || stats.totalTests || 0).toLocaleString()}
-              </span>
-              <span className="text-[10px] font-black text-slate-400 dark:text-slate-500 select-none">پشکنین</span>
-            </div>
-            <span className="text-[10px] text-slate-400 dark:text-slate-500 block font-bold truncate">جۆرێن تاقیکرنان</span>
-          </div>
-        </motion.div>
       </div>
 
-
       {/* 3. Magnificent Visual Charts Layout stretching to reach the bottom of the screen */}
-      <div className="flex-1 grid grid-cols-1 lg:grid-cols-3 gap-6 pt-2 min-h-[300px]">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 pt-2 shrink-0">
         
         {/* Left Column: Vertical Bar Chart (Samples Distribution by Department) */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-150 dark:border-slate-800/80 rounded-[24px] p-5 shadow-sm flex flex-col gap-4">
-          <div className="pb-3 border-b border-slate-100 dark:border-slate-800/50 text-right space-y-1">
-            <h3 className="text-sm font-black text-slate-800 dark:text-slate-100 flex items-center gap-2 justify-end">
-              <Layers className="h-4.5 w-4.5 text-indigo-500" />
-              <span>دابەشبوونا کاران لسەر بەشان</span>
+        <div className="bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800/80 rounded-3xl p-6 shadow-sm flex flex-col gap-4">
+          <div className="pb-3 border-b border-slate-100/80 dark:border-slate-800/40 text-right space-y-1">
+            <h3 className="text-[15px] font-black text-slate-800 dark:text-slate-100 flex items-center gap-2 justify-end">
+              <Layers className="h-4.5 w-4.5 text-[#2563eb]" />
+              <span>توزيع المهام حسب القسم (تەشینێ گشتی یێ بەشان)</span>
             </h3>
             <p className="text-[11px] font-bold text-slate-400 dark:text-slate-500">
-              ڕێژە و کێشێ نمونەیێن پشکنینێ ل سەر بەشێن تاقیگەهێ
+              دابەشبوونا نمونەیێن پشکنینێ ل سەر بەشێن تاقیگەهێ
             </p>
           </div>
 
           <div className="flex-1 w-full min-h-[250px] min-w-0">
-            <ResponsiveContainer width="100%" height="100%">
+            <ResponsiveContainer width="100%" height={250}>
               <BarChart data={pieChartData} margin={{ top: 10, right: 5, left: 5, bottom: 5 }}>
+                <CartesianGrid strokeDasharray="4 4" vertical={false} stroke="#e2e8f0" className="dark:stroke-slate-800/20" />
                 <XAxis 
                   dataKey="name" 
                   stroke="#94a3b8" 
-                  fontSize={9} 
+                  fontSize={10} 
                   tickLine={false} 
                   axisLine={false}
                   tickFormatter={(val) => val && val.length > 12 ? `${val.substring(0, 10)}...` : val} 
                 />
                 <YAxis 
                   stroke="#94a3b8" 
-                  fontSize={9} 
+                  fontSize={10} 
                   tickLine={false} 
                   axisLine={false} 
                   orientation="right" 
                 />
-                <Tooltip cursor={{ fill: 'rgba(99, 102, 241, 0.03)' }} content={<CustomPieTooltip />} />
-                <Bar dataKey="value" radius={[6, 6, 0, 0]} maxBarSize={28}>
+                <Tooltip cursor={{ fill: 'rgba(37, 99, 235, 0.02)' }} content={<CustomPieTooltip />} />
+                <Bar dataKey="value" radius={[8, 8, 0, 0]} maxBarSize={32}>
                   {pieChartData.map((entry, index) => (
                     <Cell key={`cell-${index}`} fill={PIE_COLORS[index % PIE_COLORS.length]} />
                   ))}
@@ -762,14 +717,14 @@ export function OverviewView({ stats, currentUserProfile, onNavigate, labSection
         </div>
 
         {/* Right Column: Beautiful Curved Area Spline Chart (Daily registered samples trend over selected month) */}
-        <div className="lg:col-span-2 bg-white dark:bg-slate-900 border border-slate-150 dark:border-slate-800/80 rounded-[24px] p-5 shadow-sm flex flex-col gap-4">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800/50">
+        <div className="lg:col-span-2 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800/80 rounded-3xl p-6 shadow-sm flex flex-col gap-4">
+          <div className="flex items-center justify-between pb-3 border-b border-slate-100/80 dark:border-slate-800/40">
             {/* Year & Month Selection dropdown styled elegantly */}
             <div className="flex items-center gap-2">
               <select
                 value={selectedMonth}
                 onChange={(e) => setSelectedMonth(Number(e.target.value))}
-                className="text-[11px] font-bold bg-slate-50 dark:bg-slate-800/60 border border-slate-250 dark:border-slate-700/60 rounded-xl px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary/20 text-slate-700 dark:text-slate-200 cursor-pointer"
+                className="text-[11px] font-black bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary/20 text-slate-700 dark:text-slate-200 cursor-pointer shadow-xs"
               >
                 {Array.from({ length: 12 }).map((_, i) => (
                   <option key={i} value={i}>
@@ -780,45 +735,51 @@ export function OverviewView({ stats, currentUserProfile, onNavigate, labSection
               <select
                 value={selectedYear}
                 onChange={(e) => setSelectedYear(Number(e.target.value))}
-                className="text-[11px] font-bold bg-slate-50 dark:bg-slate-800/60 border border-slate-250 dark:border-slate-700/60 rounded-xl px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-primary/20 text-slate-700 dark:text-slate-200 cursor-pointer"
+                className="text-[11px] font-black bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-primary/20 text-slate-700 dark:text-slate-200 cursor-pointer shadow-xs"
               >
                 {[2025, 2026, 2027].map((y) => (
                   <option key={y} value={y}>{y}</option>
                 ))}
               </select>
+              <span className="hidden sm:inline-block px-3 py-1.5 bg-indigo-500/5 text-indigo-600 dark:text-indigo-400 text-[10px] font-black rounded-lg border border-indigo-500/10">
+                ئامارێن گشتی
+              </span>
             </div>
 
             <div className="text-right space-y-1">
-              <h3 className="text-sm font-black text-slate-800 dark:text-slate-100 flex items-center gap-2 justify-end">
-                <TrendingUp className="h-4.5 w-4.5 text-blue-500" />
-                <span>ئامارێن تۆمارکرنا نمونەیان یا ڕۆژانە</span>
+              <h3 className="text-[15px] font-black text-slate-800 dark:text-slate-100 flex items-center gap-2 justify-end">
+                <span className="inline-flex items-center gap-1.5 text-xs text-primary font-bold mr-2">
+                  <span className="h-2 w-2 rounded-full bg-[#2563eb]" />
+                  <span>إحصائيات المستخدمين الأسبوعية (ئامارێن گشتی یێن هەیڤانە)</span>
+                </span>
               </h3>
               <p className="text-[11px] font-bold text-slate-400 dark:text-slate-500">
-                ڕەوتێ گەشەیا نمونەیێن نوو یێن هاتین د هەیڤا دیارکری دا
+                ئامارێن تۆمارکرنا نمونەیان یا ڕۆژانە د هەیڤا دیارکری دا
               </p>
             </div>
           </div>
 
           <div className="flex-1 w-full min-h-[250px] min-w-0">
-            <ResponsiveContainer width="100%" height="100%">
+            <ResponsiveContainer width="100%" height={250}>
               <AreaChart data={monthlyChartData} margin={{ top: 10, right: 5, left: 5, bottom: 5 }}>
                 <defs>
                   <linearGradient id="colorUv" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.25}/>
-                    <stop offset="95%" stopColor="#3b82f6" stopOpacity={0.0}/>
+                    <stop offset="5%" stopColor="#2563eb" stopOpacity={0.25}/>
+                    <stop offset="95%" stopColor="#2563eb" stopOpacity={0.0}/>
                   </linearGradient>
                 </defs>
+                <CartesianGrid strokeDasharray="4 4" vertical={false} stroke="#e2e8f0" className="dark:stroke-slate-800/20" />
                 <XAxis 
                   dataKey="day" 
                   stroke="#94a3b8" 
-                  fontSize={9} 
+                  fontSize={10} 
                   tickLine={false} 
                   axisLine={false}
                   tickFormatter={(day) => `ڕۆژا ${day}`}
                 />
                 <YAxis 
                   stroke="#94a3b8" 
-                  fontSize={9} 
+                  fontSize={10} 
                   tickLine={false} 
                   axisLine={false} 
                   orientation="right" 
@@ -829,7 +790,7 @@ export function OverviewView({ stats, currentUserProfile, onNavigate, labSection
                   dataKey="samples" 
                   name="نمونەیێن تۆمارکری"
                   stroke="#2563eb" 
-                  strokeWidth={3} 
+                  strokeWidth={3.5} 
                   fillOpacity={1} 
                   fill="url(#colorUv)" 
                 />
@@ -840,7 +801,8 @@ export function OverviewView({ stats, currentUserProfile, onNavigate, labSection
 
       </div>
 
-      <DashboardFooter isCompact={true} className="-mx-4 md:-mx-5 lg:-mx-6 mb-[-16px] md:mb-[-20px] lg:mb-[-24px] xl:mb-0 xl:mx-0 xl:mt-3 mt-auto pt-5 xl:pt-0 shrink-0" />
+
+      <DashboardFooter isCompact={true} className="w-full mt-auto pt-6 shrink-0" />
     </div>
   );
 }

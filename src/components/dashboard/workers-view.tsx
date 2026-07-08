@@ -164,31 +164,31 @@ export function WorkersView({ currentUserProfile }: { currentUserProfile: any })
   return (
     <div className="flex-1 flex flex-col h-full overflow-hidden p-2.5 lg:p-4 bg-[#f8fafc] dark:bg-slate-950 text-slate-800 transition-colors duration-300" dir="rtl">
       
-      {/* SECTION 1: Kurdish Header & Controls */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-100/50 dark:border-slate-900 pb-2 mb-2.5 shrink-0">
-        <div className="space-y-1.5 text-right flex-1">
-          <h2 className="text-2xl font-black text-slate-900 dark:text-slate-100 tracking-tight flex items-center gap-2.5">
-            <Users2 className="h-6.5 w-6.5 text-primary shrink-0" />
-            <span>مێكسهر ( خباطة )</span>
+      {/* SECTION 1: Clean page header card */}
+      <div className="bg-white dark:bg-slate-900 border border-slate-200/50 dark:border-slate-800/80 rounded-2xl p-5 flex flex-col xl:flex-row xl:items-center justify-between gap-5 mb-5 shrink-0" dir="rtl">
+        <div className="space-y-1 text-right flex-1">
+          <h2 className="text-xl font-black text-slate-900 dark:text-slate-50 tracking-tight flex items-center gap-2">
+            <Users2 className="h-5 w-5 text-primary shrink-0" />
+            <span>مێکسەر ( خەلاتە )</span>
           </h2>
-          <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wide">
+          <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
             <span>سەرەکی</span>
-            <span className="opacity-40">/</span>
+            <span className="opacity-40 font-normal">/</span>
             <span>ڕێکخستن کارگێری</span>
-            <span className="opacity-40">/</span>
+            <span className="opacity-40 font-normal">/</span>
             <span className="text-primary font-black">مێکسەر</span>
           </div>
         </div>
 
-        {/* Dynamic Controls Side */}
-        <div className="flex items-center gap-3.5 flex-wrap">
-          <div className="relative group w-[280px]">
-            <Search className="absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 dark:text-slate-500 group-focus-within:text-primary transition-all pointer-events-none" />
+        {/* Controls */}
+        <div className="flex items-center gap-3 flex-wrap">
+          <div className="relative group w-full sm:w-[220px]">
+            <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 dark:text-slate-500 pointer-events-none" />
             <Input
               placeholder="گەڕیان ب ناڤ، کار..."
               value={globalSearch}
               onChange={(e) => setGlobalSearch(e.target.value)}
-              className="h-11 pr-10 pl-4 w-full rounded-xl bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800 text-[13px] font-bold text-right shadow-[0_1px_3px_rgba(0,0,0,0.02)] focus:border-primary/40 focus:ring-4 focus:ring-primary/10 transition-all outline-none"
+              className="h-11 pr-9 pl-4 w-full rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/80 text-[13px] font-bold text-right shadow-[0_1px_3px_rgba(0,0,0,0.02)] focus:border-primary/40 focus:ring-4 focus:ring-primary/10 transition-all outline-none"
               dir="rtl"
             />
           </div>
@@ -201,55 +201,45 @@ export function WorkersView({ currentUserProfile }: { currentUserProfile: any })
                 setNewWorker({ name: '', phone: '', position: '', notes: '' });
                 setIsDialogOpen(true);
               }}
-              className="h-11 rounded-xl px-5.5 font-black text-[12px] gap-2 bg-primary hover:bg-primary/95 text-white shadow-md shadow-primary/15 hover:scale-[1.02] active:scale-95 transition-all cursor-pointer"
+              className="h-11 rounded-xl px-5 font-black text-xs gap-1.5 bg-primary hover:bg-primary/95 text-white shadow-sm active:scale-95 transition-all cursor-pointer border-none"
             >
-              <Plus className="h-4.5 w-4.5 stroke-[2.5px]" />
+              <Plus className="h-4 w-4" />
               زێدەکرنا مێکسەری
             </Button>
           )}
         </div>
       </div>
 
-      {/* SECTION 2: 4 Beautiful Metric Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-2.5 shrink-0">
+      {/* SECTION 2: Clean and Simple Metric Cards Area */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4 shrink-0">
         {[
-          { label: 'کۆما مێکسەران', value: totalCount.toLocaleString(), sub: 'مێکسەر', icon: Users2, color: 'sky', bg: 'bg-sky-500/10 dark:bg-sky-500/20', text: 'text-sky-600 dark:text-sky-400', glow: 'shadow-sky-500/5' },
-          { label: 'مێکسەرێن پسپۆڕ / فەرمی', value: positionsDefined.toLocaleString(), sub: 'مێکسەر', icon: Briefcase, color: 'indigo', bg: 'bg-indigo-500/10 dark:bg-indigo-500/20', text: 'text-indigo-600 dark:text-indigo-400', glow: 'shadow-indigo-500/5' },
-          { label: 'مێکسەرێن کاتی / ئەهلی', value: (totalCount - positionsDefined).toLocaleString(), sub: 'مێکسەر', icon: Activity, color: 'rose', bg: 'bg-rose-500/10 dark:bg-rose-500/20', text: 'text-rose-600 dark:text-rose-400', glow: 'shadow-rose-500/5' },
-          { label: 'نووترین مێکسەر', value: latestWorkerName, sub: 'ناو', icon: ShieldCheck, color: 'emerald', bg: 'bg-emerald-500/10 dark:bg-emerald-500/20', text: 'text-emerald-600 dark:text-emerald-400', glow: 'shadow-emerald-500/5', isStringValue: true },
+          { label: 'کۆما مێکسەران', value: totalCount.toLocaleString(), sub: 'مێکسەر', icon: Users2, bg: 'bg-sky-500/10 text-sky-600 dark:text-sky-400' },
+          { label: 'مێکسەرێن پسپۆڕ / فەرمی', value: positionsDefined.toLocaleString(), sub: 'مێکسەر', icon: Briefcase, bg: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400' },
+          { label: 'مێکسەرێن کاتی / ئەهلی', value: (totalCount - positionsDefined).toLocaleString(), sub: 'مێکسەر', icon: Activity, bg: 'bg-rose-500/10 text-rose-600 dark:text-rose-450' },
+          { label: 'نووترین مێکسەر', value: latestWorkerName, sub: 'ناو', icon: ShieldCheck, bg: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-450', isStringValue: true },
         ].map((item, idx) => (
-          <div
+          <motion.div
             key={idx}
-            className={cn(
-              "relative bg-white dark:bg-slate-900 border border-slate-200/50 dark:border-slate-800/80 rounded-2xl p-2.5 py-2 flex items-center gap-3 transition-all duration-300 overflow-hidden min-h-[64px] h-auto hover:-translate-y-1 hover:shadow-[0_8px_30px_rgb(0,0,0,0.04)]",
-              item.glow
-            )}
+            whileHover={{ y: -2 }}
+            className="bg-white dark:bg-slate-900 border border-slate-200/50 dark:border-slate-800/80 rounded-xl p-4 flex items-center justify-between gap-4 shadow-sm"
           >
-            <div className={cn("absolute bottom-0 left-0 right-0 h-1", 
-              item.color === 'emerald' ? "bg-emerald-500" :
-              item.color === 'sky' ? "bg-sky-500" :
-              item.color === 'rose' ? "bg-rose-500" : "bg-indigo-500"
-            )} />
-
+            <div className="text-right space-y-1 flex-1 min-w-0">
+              <h4 className="text-slate-400 dark:text-slate-500 font-bold text-[11px] uppercase tracking-wide truncate">{item.label}</h4>
+              <div className="text-base font-black text-slate-900 dark:text-white tracking-tight leading-none font-sans flex items-baseline gap-1">
+                <span className={cn(
+                  "font-black text-slate-800 dark:text-slate-100 tracking-tight leading-none truncate",
+                  item.isStringValue ? "text-xs" : "text-base"
+                )}>{item.value}</span>
+                {!item.isStringValue && <span className="text-[10px] font-bold text-slate-400">{item.sub}</span>}
+              </div>
+            </div>
             <div className={cn(
-              "h-9 w-9 rounded-xl flex items-center justify-center transition-all duration-300 shrink-0",
-              item.bg,
-              item.text
+              "h-10 w-10 rounded-xl flex items-center justify-center shrink-0",
+              item.bg
             )}>
               <item.icon className="h-4.5 w-4.5" />
             </div>
-            
-            <div className="space-y-1 min-w-0 text-right flex-1">
-              <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 block leading-none">{item.label}</span>
-              <div className="flex items-baseline justify-start gap-1">
-                <span className={cn(
-                  "font-black text-slate-800 dark:text-slate-100 tracking-tight leading-none truncate",
-                  item.isStringValue ? "text-[11px]" : "text-base"
-                )}>{item.value}</span>
-                {!item.isStringValue && <span className="text-[9px] font-bold text-slate-400 dark:text-slate-500 leading-none">{item.sub}</span>}
-              </div>
-            </div>
-          </div>
+          </motion.div>
         ))}
       </div>
 
@@ -354,7 +344,7 @@ export function WorkersView({ currentUserProfile }: { currentUserProfile: any })
             <TableHeader className="bg-slate-50/75 dark:bg-slate-900/60 sticky top-0 z-10 backdrop-blur-xl border-b border-slate-100 dark:border-slate-800/60">
               <TableRow className="border-none hover:bg-transparent">
                 <TableHead className="text-right text-[10px] font-black uppercase tracking-[0.1em] h-10 pr-6 w-12 text-muted-foreground/40">#</TableHead>
-                <TableHead className="text-right text-[10px] font-black uppercase tracking-[0.1em] h-10 text-muted-foreground/40">ناڤێ مێکسەری ( خباطة )</TableHead>
+                <TableHead className="text-right text-[10px] font-black uppercase tracking-[0.1em] h-10 text-muted-foreground/40">ناڤێ مێکسەری ( خەلاتە )</TableHead>
                 <TableHead className="text-right text-[10px] font-black uppercase tracking-[0.1em] h-10 text-muted-foreground/40 w-[150px]">جۆر / دەرجە</TableHead>
                 <TableHead className="text-right text-[10px] font-black uppercase tracking-[0.1em] h-10 text-muted-foreground/40 w-[150px]">ژمارا مۆبایلێ</TableHead>
                 <TableHead className="text-right text-[10px] font-black uppercase tracking-[0.1em] h-10 text-muted-foreground/40">تێبینێ زێدە</TableHead>
@@ -408,34 +398,31 @@ export function WorkersView({ currentUserProfile }: { currentUserProfile: any })
                     </TableCell>
 
                     {(permissions.canEdit || permissions.canDelete) && (
-                      <TableCell className="pl-6 text-left h-12 py-1">
-                        <DropdownMenu>
-                          <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800/60 flex items-center justify-center transition-colors">
-                              <MoreVertical className="h-4.5 w-4.5 text-slate-400 dark:text-slate-500" />
+                      <TableCell className="pl-6 text-left h-12 py-1" onClick={(e) => e.stopPropagation()}>
+                        <div className="flex items-center justify-start gap-1">
+                          {permissions.canEdit && (
+                            <Button
+                              onClick={() => openEditDialog(worker)}
+                              variant="ghost"
+                              size="icon"
+                              className="h-7.5 w-7.5 rounded-lg text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/20 dark:text-indigo-400 transition-colors cursor-pointer border border-indigo-500/10"
+                              title="دەستکاریکرن"
+                            >
+                              <Pencil className="h-3 w-3" />
                             </Button>
-                          </DropdownMenuTrigger>
-                          <DropdownMenuContent align="end" className="p-1 rounded-xl border border-slate-100 dark:border-slate-800 shadow-md bg-white dark:bg-slate-900 min-w-[120px]" dir="rtl">
-                            {permissions.canEdit && (
-                              <DropdownMenuItem 
-                                onClick={() => openEditDialog(worker)}
-                                className="text-right justify-end gap-2 p-2.5 rounded-lg text-xs font-bold hover:bg-primary/5 transition-colors cursor-pointer"
-                              >
-                                <span>دەستکاریکردن</span>
-                                <Pencil className="h-3.5 w-3.5 opacity-55" />
-                              </DropdownMenuItem>
-                            )}
-                            {permissions.canDelete && (
-                              <DropdownMenuItem 
-                                onClick={() => handleDeleteWorker(worker.id)}
-                                className="text-right justify-end gap-2 p-2.5 rounded-lg text-xs font-bold text-rose-500 hover:bg-rose-500/5 transition-colors cursor-pointer border-t border-slate-50 dark:border-slate-800/50 mt-1"
-                              >
-                                <span>ژێبرن</span>
-                                <Trash2 className="h-3.5 w-3.5 opacity-80" />
-                              </DropdownMenuItem>
-                            )}
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                          )}
+                          {permissions.canDelete && (
+                            <Button
+                              onClick={() => handleDeleteWorker(worker.id)}
+                              variant="ghost"
+                              size="icon"
+                              className="h-7.5 w-7.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/20 dark:text-rose-400 transition-colors cursor-pointer border border-rose-500/10"
+                              title="ژێبرن"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </Button>
+                          )}
+                        </div>
                       </TableCell>
                     )}
                   </TableRow>
@@ -458,34 +445,23 @@ export function WorkersView({ currentUserProfile }: { currentUserProfile: any })
 
       {/* Delete Confirmation Dialog */}
       <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-        <DialogContent className="sm:max-w-[400px] p-0 overflow-hidden rounded-[2.5rem] border-none shadow-2xl bg-white/95 dark:bg-slate-900/95 backdrop-blur-xl" dir="rtl">
-          <div className="p-8 text-center space-y-6">
-            <div className="mx-auto w-20 h-20 rounded-[2rem] bg-rose-500/5 flex items-center justify-center relative">
-              <div className="absolute inset-0 rounded-[2rem] bg-rose-500/5 rotate-6" />
-              <div className="absolute inset-0 rounded-[2rem] bg-rose-500/5 -rotate-3" />
-              <div className="relative w-14 h-14 rounded-2xl bg-rose-500/10 flex items-center justify-center">
-                <Trash2 className="h-7 w-7 text-rose-500" />
-              </div>
-            </div>
-            
-            <div className="space-y-2">
-              <DialogTitle className="text-lg font-black text-foreground tracking-tight">پشتڕاستکرنا ژێبرنێ</DialogTitle>
-              <p className="text-[12px] text-muted-foreground font-semibold leading-relaxed px-4 opacity-70">
-                ئەو مێکسەرێ تە هەلبژارتی دێ ب ئێکجاری هێتە ژێبرن ژ سیستەمی. ئەڤ کارە ناهێتە پاشگەزکرن.
-              </p>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3 pt-2">
+        <DialogContent className="sm:max-w-md p-6 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-lg bg-background text-right" dir="rtl">
+          <div className="space-y-4">
+            <h3 className="text-lg font-bold text-foreground">پشتڕاستکرنا ژێبرنێ</h3>
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              ئەو مێکسەرێ تە هەلبژارتی دێ ب ئێکجاری هێتە ژێبرن ژ سیستەمی. ئەڤ کارە ناهێتە پاشگەزکرن.
+            </p>
+            <div className="flex items-center justify-end gap-3 pt-2">
               <Button 
                 variant="ghost" 
                 onClick={() => setIsDeleteDialogOpen(false)}
-                className="h-11 rounded-xl font-bold text-xs text-muted-foreground hover:bg-slate-100 dark:hover:bg-slate-800/60 transition-all active:scale-95 cursor-pointer"
+                className="h-10 rounded-xl font-bold text-xs text-muted-foreground hover:bg-slate-100 dark:hover:bg-slate-800/60 transition-all cursor-pointer"
               >
                 نەخێر
               </Button>
               <Button 
                 onClick={confirmDelete}
-                className="h-11 rounded-xl bg-rose-500 text-white font-black text-xs hover:bg-rose-600 transition-all shadow-md shadow-rose-500/10 active:scale-95 cursor-pointer"
+                className="h-10 rounded-xl bg-rose-500 text-white font-bold text-xs hover:bg-rose-600 transition-all cursor-pointer"
               >
                 بەڵێ، ژێببە
               </Button>

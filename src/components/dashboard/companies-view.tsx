@@ -352,16 +352,7 @@ export function CompaniesView({
         
         <div className="space-y-1.5 text-right flex-1 relative z-10">
           <h2 className="text-2xl font-black text-slate-900 dark:text-slate-50 tracking-tight flex items-center gap-2.5">
-            <img 
-              src="/images/logo26.png" 
-              className="h-[28px] w-auto object-contain dark:brightness-110" 
-              alt="Logo" 
-              referrerPolicy="no-referrer" 
-              onError={(e) => {
-                e.currentTarget.onerror = null;
-                e.currentTarget.src = '/images/logo-1.png';
-              }}
-            />
+            <Building2 className="h-6.5 w-6.5 text-primary shrink-0 animate-pulse" />
             <span>تۆمارا کۆمپانیان</span>
           </h2>
           <div className="flex items-center gap-1.5 text-[11px] sm:text-xs font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest">
@@ -394,59 +385,46 @@ export function CompaniesView({
                 setNewCompany({ name: '', code: '', notes: '', logoUrl: '' });
                 setIsDialogOpen(true);
               }}
-              className="h-11.5 rounded-2xl px-5.5 font-black text-xs gap-2 bg-gradient-to-l from-indigo-650 via-primary to-blue-600 hover:brightness-105 text-white shadow-[0_4px_16px_rgba(37,99,235,0.2)] dark:shadow-[0_4px_20px_rgba(99,102,241,0.15)] active:scale-[0.97] transition-all duration-200 cursor-pointer border-none"
+              className="h-10.5 rounded-xl px-5 font-bold text-xs gap-2 bg-primary hover:bg-primary/90 text-white shadow-xs transition-all active:scale-95 cursor-pointer border-none"
             >
-              <Plus className="h-4.5 w-4.5 stroke-[2.5px]" />
-              زێدەکرنا کۆمپانیێ
+              <Plus className="h-4 w-4 stroke-[2.5]" />
+              <span>زێدەکرنا کۆمپانیێ</span>
             </Button>
           )}
         </div>
       </div>
 
-      {/* SECTION 2: 4 Beautiful Metric Cards for Companies overview */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-2.5 shrink-0">
+      {/* SECTION 2: Clean and Simple Metric Cards Area */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4 shrink-0">
         {[
-          { label: 'کۆمپانیێن تۆمارکری', value: totalCompaniesCount.toLocaleString(), sub: 'کۆمپانیا', icon: Building2, color: 'sky', bg: 'bg-sky-500/10 dark:bg-sky-500/20', text: 'text-sky-600 dark:text-sky-400', glow: 'shadow-sky-500/5' },
-          { label: 'کۆى گشتی نمونان', value: totalReports.toLocaleString(), sub: 'نمونە', icon: FileText, color: 'indigo', bg: 'bg-indigo-500/10 dark:bg-indigo-500/20', text: 'text-indigo-600 dark:text-indigo-400', glow: 'shadow-indigo-500/5' },
-          { label: 'پارەیێ وەرگرتی', value: totalPaid.toLocaleString(), sub: 'IQD', icon: Receipt, color: 'emerald', bg: 'bg-emerald-500/10 dark:bg-emerald-500/20', text: 'text-emerald-600 dark:text-emerald-400', glow: 'shadow-emerald-500/5' },
-          { label: 'کۆى گشتی یێ پارێ نەهاتیەدان (قەرز)', value: totalUnpaid.toLocaleString(), sub: 'IQD', icon: AlertCircle, color: 'rose', bg: 'bg-rose-500/10 dark:bg-rose-500/20', text: 'text-rose-600 dark:text-rose-400', glow: 'shadow-rose-500/5' },
+          { label: 'کۆمپانیێن تۆمارکری', value: totalCompaniesCount.toLocaleString(), sub: 'کۆمپانیا', icon: Building2, color: 'sky', bg: 'bg-sky-500/10 text-sky-600 dark:text-sky-400' },
+          { label: 'کۆى گشتی نمونان', value: totalReports.toLocaleString(), sub: 'نمونە', icon: FileText, color: 'indigo', bg: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400' },
+          { label: 'پارەیێ وەرگرتی', value: totalPaid.toLocaleString(), sub: 'IQD', icon: Receipt, color: 'emerald', bg: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-450' },
+          { label: 'کۆى گشتی یێ پارێ نەهاتیەدان (قەرز)', value: totalUnpaid.toLocaleString(), sub: 'IQD', icon: AlertCircle, color: 'rose', bg: 'bg-rose-500/10 text-rose-600 dark:text-rose-450' },
         ].map((item, idx) => {
           const isRoseCard = item.color === 'rose';
           const isSelected = isRoseCard && filterUnpaidOnly;
 
           return (
-            <div
+            <motion.div
               key={idx}
+              whileHover={{ y: -2 }}
               onClick={() => {
                 if (isRoseCard) {
                   setFilterUnpaidOnly(!filterUnpaidOnly);
                 }
               }}
               className={cn(
-                "relative bg-white dark:bg-slate-900 border rounded-2xl p-2.5 py-2 flex items-center gap-3 transition-all duration-300 overflow-hidden min-h-[64px] h-auto select-none",
-                isRoseCard ? "cursor-pointer hover:-translate-y-1 hover:shadow-md" : "hover:-translate-y-0.5",
+                "bg-white dark:bg-slate-900 border rounded-xl p-4 flex items-center justify-between gap-4 shadow-sm select-none",
+                isRoseCard ? "cursor-pointer" : "",
                 isSelected 
-                  ? "ring-2 ring-rose-500 border-rose-500/40 bg-rose-500/[0.03] dark:bg-rose-500/[0.08]" 
-                  : "border-slate-200/50 dark:border-slate-800/80",
-                item.glow
+                  ? "ring-2 ring-rose-500/50 border-rose-500 bg-rose-500/[0.02]" 
+                  : "border-slate-200/50 dark:border-slate-800/80"
               )}
             >
-              <div className={cn("absolute bottom-0 left-0 right-0 h-1", 
-                item.color === 'emerald' ? "bg-emerald-500" :
-                item.color === 'sky' ? "bg-sky-500" :
-                item.color === 'rose' ? (isSelected ? "bg-rose-600" : "bg-rose-500") : "bg-indigo-500"
-              )} />
-
-              <div className={cn(
-                "h-9 w-9 rounded-xl flex items-center justify-center transition-all duration-300 shrink-0",
-                isSelected ? "bg-rose-500 text-white" : (item.bg + " " + item.text)
-              )}>
-                <item.icon className="h-4.5 w-4.5" />
-              </div>
-              
-              <div className="space-y-1 min-w-0 text-right flex-1">
-                <div className="flex items-center justify-between gap-1 w-full leading-none">
-                  <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 block">{item.label}</span>
+              <div className="text-right space-y-1 flex-1 min-w-0">
+                <div className="flex items-center justify-between gap-1 w-full">
+                  <h4 className="text-slate-400 dark:text-slate-500 font-bold text-[11px] uppercase tracking-wide truncate">{item.label}</h4>
                   {isRoseCard && (
                     <span className={cn(
                       "text-[8px] font-black px-1.5 py-0.5 rounded-full transition-all border shrink-0",
@@ -454,16 +432,22 @@ export function CompaniesView({
                         ? "bg-rose-500 text-white border-rose-400" 
                         : "bg-rose-500/10 text-rose-500 border-rose-500/10 hover:bg-rose-500/20"
                     )}>
-                      {isSelected ? 'چالاکە - لادان' : 'پاڵاوتن'}
+                      {isSelected ? 'چالاکە' : 'پاڵاوتن'}
                     </span>
                   )}
                 </div>
-                <div className="flex items-baseline justify-start gap-1">
-                  <span className="text-base font-black text-slate-800 dark:text-slate-100 tracking-tight leading-none tabular-nums">{item.value}</span>
-                  <span className="text-[9px] font-bold text-slate-400 dark:text-slate-500 leading-none">{item.sub}</span>
+                <div className="text-base font-black text-slate-900 dark:text-white tracking-tight leading-none font-sans flex items-baseline gap-1">
+                  <span>{item.value}</span>
+                  <span className="text-[10px] font-bold text-slate-400">{item.sub}</span>
                 </div>
               </div>
-            </div>
+              <div className={cn(
+                "h-10 w-10 rounded-xl flex items-center justify-center shrink-0",
+                isSelected ? "bg-rose-500 text-white" : item.bg
+              )}>
+                <item.icon className="h-4.5 w-4.5" />
+              </div>
+            </motion.div>
           );
         })}
       </div>
@@ -595,7 +579,7 @@ export function CompaniesView({
                 <TableHead className="text-center text-[10px] font-black uppercase tracking-[0.1em] h-10 text-muted-foreground/40 w-[200px]">چالاکی و ڕاپۆرت</TableHead>
                 <TableHead className="text-right text-[10px] font-black uppercase tracking-[0.1em] h-10 text-muted-foreground/40">بارودۆخێ دارایی</TableHead>
                 <TableHead className="text-center text-[10px] font-black uppercase tracking-[0.1em] h-10 text-muted-foreground/40 w-[140px]">کۆدێ کۆمپانیێ</TableHead>
-                {(permissions.canEdit || permissions.canDelete) && <TableHead className="w-[80px] pl-6 h-10"></TableHead>}
+                {(permissions.canEdit || permissions.canDelete) && <TableHead className="w-[180px] pl-6 h-10 text-left">کردار</TableHead>}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -648,30 +632,28 @@ export function CompaniesView({
                     </TableCell>
 
                     <TableCell className="text-center h-12 py-1">
-                      <div className="inline-flex items-center gap-3 bg-slate-50 dark:bg-slate-900 px-3 py-1 rounded-lg border border-slate-200/40 dark:border-slate-800/60 shadow-sm">
-                        <div className="flex flex-col items-center">
-                          <span className="text-[11px] font-black text-foreground tabular-nums tracking-tight leading-none">{stats.reports}</span>
-                          <span className="text-[8px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider leading-none mt-1">نمونە</span>
-                        </div>
-                        <div className="w-px h-5 bg-slate-200 dark:bg-slate-800" />
-                        <div className="flex flex-col items-center">
-                          <span className="text-[11px] font-black text-foreground tabular-nums tracking-tight leading-none">{stats.tests}</span>
-                          <span className="text-[8px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider leading-none mt-1">پشکنین</span>
-                        </div>
-                      </div>
+                      <span className="text-[12px] font-bold text-slate-700 dark:text-slate-300">
+                        {stats.reports} <span className="text-[10px] text-muted-foreground font-normal">نمونە</span>
+                        <span className="mx-1.5 text-slate-300 dark:text-slate-700">|</span>
+                        {stats.tests} <span className="text-[10px] text-muted-foreground font-normal">پشکنین</span>
+                      </span>
                     </TableCell>
 
                     <TableCell className="text-right px-6 h-12 py-1">
-                      <div className="flex flex-col items-end leading-tight tabular-nums font-semibold text-[12px]">
-                        <span className="text-emerald-600">+{stats.paid.toLocaleString()} IQD</span>
-                        <span className="text-rose-500/80">-{stats.unpaid.toLocaleString()} IQD</span>
+                      <div className="flex flex-col items-start leading-tight tabular-nums">
+                        <span className="text-[12px] font-bold text-emerald-600 dark:text-emerald-450">هاتیەدان: {stats.paid.toLocaleString()} <span className="text-[10px] font-normal opacity-60">د.ع</span></span>
+                        {stats.unpaid > 0 ? (
+                          <span className="text-[12px] font-bold text-rose-500">مایێ: {stats.unpaid.toLocaleString()} <span className="text-[10px] font-normal opacity-60">د.ع</span></span>
+                        ) : (
+                          <span className="text-[11px] font-bold text-slate-400">قەرز نینە</span>
+                        )}
                       </div>
                     </TableCell>
 
                     <TableCell className="text-center h-12 py-1">
-                      <div className="inline-block px-3 py-1 rounded-lg bg-slate-50 dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800 text-[11px] font-mono font-bold text-primary">
+                      <span className="text-[12px] font-mono font-black text-primary">
                         {company.code}
-                      </div>
+                      </span>
                     </TableCell>
                     
                     {(permissions.canEdit || permissions.canDelete) && (
@@ -682,49 +664,35 @@ export function CompaniesView({
                               onClick={() => onEnterPortal(company)}
                               variant="ghost" 
                               size="sm" 
-                              className="h-8 px-2.5 rounded-lg text-primary hover:bg-primary/5 hover:text-primary transition-all flex items-center gap-1.5 text-[11px] font-bold cursor-pointer border border-primary/10 hover:border-primary/20 bg-primary/5"
+                              className="h-7.5 px-2.5 rounded-lg text-primary hover:bg-primary/5 hover:text-primary transition-all flex items-center gap-1 text-[11px] font-bold cursor-pointer border border-primary/10 bg-primary/5"
                               title="چوونا ژوورا کۆمپانیایێ"
                             >
                               <span>چوونە ژوور</span>
-                              <ExternalLink className="h-3.5 w-3.5" />
+                              <ExternalLink className="h-3 w-3" />
                             </Button>
                           )}
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800/60 flex items-center justify-center transition-colors">
-                                <MoreVertical className="h-4.5 w-4.5 text-slate-400 dark:text-slate-500" />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="start" className="rounded-xl p-1 min-w-[160px] shadow-lg border border-slate-100 dark:border-slate-800 bg-background" dir="rtl">
-                              {onEnterPortal && (
-                                <DropdownMenuItem 
-                                  onClick={() => onEnterPortal(company)} 
-                                  className="text-right justify-end gap-2.5 p-2 rounded-lg text-[12px] font-bold text-primary transition-colors cursor-pointer hover:bg-primary/5"
-                                >
-                                  <span>چوونا ژوورا کۆمپانیایێ</span>
-                                  <ExternalLink className="h-4 w-4 opacity-70 shrink-0 text-primary" />
-                                </DropdownMenuItem>
-                              )}
-                              {permissions.canEdit && (
-                                <DropdownMenuItem 
-                                  onClick={() => openEditDialog(company)} 
-                                  className="text-right justify-end gap-2.5 p-2 rounded-lg text-[12px] font-bold transition-colors cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-900"
-                                >
-                                  <span>دەستکاریکرن</span>
-                                  <Pencil className="h-4 w-4 opacity-70 shrink-0 text-slate-400" />
-                                </DropdownMenuItem>
-                              )}
-                            {permissions.canDelete && (
-                              <DropdownMenuItem 
-                                onClick={() => handleDeleteCompany(company.id)} 
-                                className="text-right justify-end gap-2.5 p-2 rounded-lg text-[12px] font-bold text-rose-500 transition-colors cursor-pointer hover:bg-rose-50/50 dark:hover:bg-rose-950/20"
-                              >
-                                <span>ژێبرن</span>
-                                <Trash2 className="h-4 w-4 opacity-70 shrink-0 text-rose-500" />
-                              </DropdownMenuItem>
-                            )}
-                          </DropdownMenuContent>
-                        </DropdownMenu>
+                          {permissions.canEdit && (
+                            <Button
+                              onClick={() => openEditDialog(company)}
+                              variant="ghost"
+                              size="icon"
+                              className="h-7.5 w-7.5 rounded-lg text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/20 dark:text-indigo-400 transition-colors cursor-pointer border border-indigo-500/10"
+                              title="دەستکاریکرن"
+                            >
+                              <Pencil className="h-3 w-3" />
+                            </Button>
+                          )}
+                          {permissions.canDelete && (
+                            <Button
+                              onClick={() => handleDeleteCompany(company.id)}
+                              variant="ghost"
+                              size="icon"
+                              className="h-7.5 w-7.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/20 dark:text-rose-400 transition-colors cursor-pointer border border-rose-500/10"
+                              title="ژێبرن"
+                            >
+                              <Trash2 className="h-3 w-3" />
+                            </Button>
+                          )}
                         </div>
                       </TableCell>
                     )}

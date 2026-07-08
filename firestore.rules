@@ -53,16 +53,69 @@ service cloud.firestore {
       return hasRole(['admin']) || hasSectionPerm(section, 'delete');
     }
 
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Validation schemas
+    function isValidUser(data) {
+      return data.uid is string && data.uid.size() <= 128 &&
+             data.email is string && data.email.size() <= 128 &&
+             data.role is string && data.role.size() <= 32;
+    }
+
+    function isValidSample(data) {
+      return data.labCode is string && data.labCode.size() <= 64 &&
+             data.receivedDate is string && data.receivedDate.size() <= 32 &&
+             data.companyId is string && data.companyId.size() <= 128 &&
+             data.projectId is string && data.projectId.size() <= 128 &&
+             data.departmentId is string && data.departmentId.size() <= 128 &&
+             data.testId is string && data.testId.size() <= 128;
+    }
+
+    function isValidCompany(data) {
+      return data.name is string && data.name.size() <= 200 &&
+             data.code is string && data.code.size() <= 64;
+    }
+
+    function isValidProject(data) {
+      return data.projectName is string && data.projectName.size() <= 200 &&
+             data.companyId is string && data.companyId.size() <= 128 &&
+             data.companyName is string && data.companyName.size() <= 200;
+    }
+
+    function isValidDepartment(data) {
+      return data.name is string && data.name.size() <= 200;
+    }
+
+    function isValidTest(data) {
+      return data.testName is string && data.testName.size() <= 200 &&
+             data.departmentId is string && data.departmentId.size() <= 128 &&
+             data.departmentName is string && data.departmentName.size() <= 200;
+    }
+
+    function isValidWorker(data) {
+      return data.name is string && data.name.size() <= 200;
+    }
+
     // Match rules for users
     match /users/{userId} {
       allow read: if isSignedIn();
-      allow create: if isSignedIn();
-      allow update: if isSignedIn() && (
+      allow create: if isSignedIn() && isValidId(userId) && userId == request.auth.uid && isValidUser(incoming()) && incoming().role == 'user';
+      allow update: if isSignedIn() && isValidId(userId) && (
         isSuperAdmin() ||
-        (hasUserDoc() && getUserDoc().get('role', 'user') == 'admin') ||
-        request.auth.uid == userId
+        (hasUserDoc() && getUserDoc().get('role', 'user') == 'admin' && isValidUser(incoming())) ||
+        (request.auth.uid == userId && incoming().role == existing().role && isValidUser(incoming()))
       );
-      allow delete: if isSignedIn() && (
+      allow delete: if isSignedIn() && isValidId(userId) && (
         isSuperAdmin() ||
         (hasUserDoc() && getUserDoc().get('role', 'user') == 'admin')
       );
@@ -70,7 +123,7 @@ service cloud.firestore {
 
     // Match rules for samples
     match /samples/{sampleId} {
-      allow read: if isSignedIn() && (
+      allow read: if isSignedIn() && isValidId(sampleId) && (
         isSuperAdmin() ||
         canReadSection('samples') ||
         (hasUserDoc() && getUserDoc().get('role', 'user') == 'company' && (
@@ -78,65 +131,94 @@ service cloud.firestore {
           (resource.data.get('companyName', '') != '' && resource.data.get('companyName', '') == getUserDoc().get('companyName', '__none__'))
         ))
       );
-      allow write: if isSignedIn() && (
+      allow create: if isSignedIn() && isValidId(sampleId) && isValidSample(incoming()) && (
         isSuperAdmin() ||
         canWriteSection('samples') ||
         hasRole(['user'])
+      );
+      allow update: if isSignedIn() && isValidId(sampleId) && isValidSample(incoming()) && (
+        isSuperAdmin() ||
+        (canWriteSection('samples') && (
+          existing().get('status', 'pending') != 'completed' ||
+          (hasUserDoc() && getUserDoc().get('role', 'user') == 'admin')
+        ))
+      );
+      allow delete: if isSignedIn() && isValidId(sampleId) && (
+        isSuperAdmin() ||
+        canDeleteSection('samples')
       );
     }
 
     // Match rules for companies
     match /companies/{companyId} {
       allow read: if isSignedIn();
-      allow write: if isSignedIn() && (isSuperAdmin() || canWriteSection('companies'));
+      allow create: if isSignedIn() && isValidId(companyId) && isValidCompany(incoming()) && (isSuperAdmin() || canWriteSection('companies'));
+      allow update: if isSignedIn() && isValidId(companyId) && isValidCompany(incoming()) && (isSuperAdmin() || canWriteSection('companies'));
+      allow delete: if isSignedIn() && isValidId(companyId) && (isSuperAdmin() || canDeleteSection('companies'));
     }
 
     // Match rules for projects
     match /projects/{projectId} {
       allow read: if isSignedIn();
-      allow write: if isSignedIn() && (isSuperAdmin() || canWriteSection('projects'));
+      allow create: if isSignedIn() && isValidId(projectId) && isValidProject(incoming()) && (isSuperAdmin() || canWriteSection('projects'));
+      allow update: if isSignedIn() && isValidId(projectId) && isValidProject(incoming()) && (isSuperAdmin() || canWriteSection('projects'));
+      allow delete: if isSignedIn() && isValidId(projectId) && (isSuperAdmin() || canDeleteSection('projects'));
     }
 
     // Match rules for departments
     match /departments/{departmentId} {
       allow read: if isSignedIn();
-      allow write: if isSignedIn() && (isSuperAdmin() || canWriteSection('departments'));
+      allow create: if isSignedIn() && isValidId(departmentId) && isValidDepartment(incoming()) && (isSuperAdmin() || canWriteSection('departments'));
+      allow update: if isSignedIn() && isValidId(departmentId) && isValidDepartment(incoming()) && (isSuperAdmin() || canWriteSection('departments'));
+      allow delete: if isSignedIn() && isValidId(departmentId) && (isSuperAdmin() || canDeleteSection('departments'));
     }
 
     // Match rules for tests
     match /tests/{testId} {
       allow read: if isSignedIn();
-      allow write: if isSignedIn() && (isSuperAdmin() || canWriteSection('tests'));
+      allow create: if isSignedIn() && isValidId(testId) && isValidTest(incoming()) && (isSuperAdmin() || canWriteSection('tests'));
+      allow update: if isSignedIn() && isValidId(testId) && isValidTest(incoming()) && (isSuperAdmin() || canWriteSection('tests'));
+      allow delete: if isSignedIn() && isValidId(testId) && (isSuperAdmin() || canDeleteSection('tests'));
     }
 
     // Match rules for workers
     match /workers/{workerId} {
       allow read: if isSignedIn();
-      allow write: if isSignedIn() && (isSuperAdmin() || canWriteSection('workers'));
+      allow create: if isSignedIn() && isValidId(workerId) && isValidWorker(incoming()) && (isSuperAdmin() || canWriteSection('workers'));
+      allow update: if isSignedIn() && isValidId(workerId) && isValidWorker(incoming()) && (isSuperAdmin() || canWriteSection('workers'));
+      allow delete: if isSignedIn() && isValidId(workerId) && (isSuperAdmin() || canDeleteSection('workers'));
     }
 
     // Match rules for supervisors
     match /supervisors/{supervisorId} {
       allow read: if isSignedIn();
-      allow write: if isSignedIn() && (isSuperAdmin() || canWriteSection('supervisors'));
+      allow create: if isSignedIn() && isValidId(supervisorId) && (isSuperAdmin() || canWriteSection('supervisors'));
+      allow update: if isSignedIn() && isValidId(supervisorId) && (isSuperAdmin() || canWriteSection('supervisors'));
+      allow delete: if isSignedIn() && isValidId(supervisorId) && (isSuperAdmin() || canDeleteSection('supervisors'));
     }
 
     // Match rules for overtime
     match /overtime/{overtimeId} {
       allow read: if isSignedIn();
-      allow write: if isSignedIn() && (isSuperAdmin() || canWriteSection('workers'));
+      allow create, update: if isSignedIn() && isValidId(overtimeId) && (isSuperAdmin() || canWriteSection('workers'));
+      allow delete: if isSignedIn() && isValidId(overtimeId) && (isSuperAdmin() || canDeleteSection('workers'));
     }
 
     // Match rules for lab_sections
     match /lab_sections/{sectionId} {
       allow read: if isSignedIn();
-      allow write: if isSignedIn() && (isSuperAdmin() || canWriteSection('system_settings'));
+      allow create, update: if isSignedIn() && isValidId(sectionId) && (isSuperAdmin() || canWriteSection('system_settings'));
+      allow delete: if isSignedIn() && isValidId(sectionId) && (isSuperAdmin() || canDeleteSection('system_settings'));
     }
 
     // Match rules for system_settings
     match /system_settings/{settingId} {
       allow read: if true;
-      allow write: if isSignedIn() && (
+      allow create, update: if isSignedIn() && isValidId(settingId) && (
+        isSuperAdmin() ||
+        (hasUserDoc() && getUserDoc().get('role', 'user') == 'admin')
+      );
+      allow delete: if isSignedIn() && isValidId(settingId) && (
         isSuperAdmin() ||
         (hasUserDoc() && getUserDoc().get('role', 'user') == 'admin')
       );
@@ -145,15 +227,16 @@ service cloud.firestore {
     // Match rules for branches
     match /branches/{branchId} {
       allow read: if isSignedIn();
-      allow write: if isSignedIn() && (isSuperAdmin() || canWriteSection('branches'));
+      allow create, update: if isSignedIn() && isValidId(branchId) && (isSuperAdmin() || canWriteSection('branches'));
+      allow delete: if isSignedIn() && isValidId(branchId) && (isSuperAdmin() || canDeleteSection('branches'));
     }
 
     // Match rules for notifications
     match /notifications/{notificationId} {
       allow read: if isSignedIn();
-      allow create: if isSignedIn();
-      allow update: if isSignedIn() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['readBy']);
-      allow delete: if isSignedIn() && (
+      allow create: if isSignedIn() && isValidId(notificationId);
+      allow update: if isSignedIn() && isValidId(notificationId) && incoming().diff(existing()).affectedKeys().hasOnly(['readBy']);
+      allow delete: if isSignedIn() && isValidId(notificationId) && (
         isSuperAdmin() ||
         (hasUserDoc() && getUserDoc().get('role', 'user') == 'admin')
       );
@@ -162,35 +245,49 @@ service cloud.firestore {
     // Match rules for payments
     match /payments/{paymentId} {
       allow read: if isSignedIn();
-      allow write: if isSignedIn() && (isSuperAdmin() || canWriteSection('accounting'));
+      allow create: if isSignedIn() && isValidId(paymentId) && (isSuperAdmin() || canWriteSection('accounting'));
+      allow update: if isSignedIn() && isValidId(paymentId) && (isSuperAdmin() || canWriteSection('accounting'));
+      allow delete: if isSignedIn() && isValidId(paymentId) && (isSuperAdmin() || canDeleteSection('accounting'));
     }
 
     // Match rules for results
     match /results/{resultId} {
       allow read: if isSignedIn();
-      allow write: if isSignedIn() && (isSuperAdmin() || canWriteSection('results'));
+      allow create: if isSignedIn() && isValidId(resultId) && (isSuperAdmin() || canWriteSection('results'));
+      allow update: if isSignedIn() && isValidId(resultId) && (isSuperAdmin() || canWriteSection('results'));
+      allow delete: if isSignedIn() && isValidId(resultId) && (isSuperAdmin() || canDeleteSection('results'));
     }
 
     // Match rules for reports
     match /reports/{reportId} {
       allow read: if isSignedIn();
-      allow write: if isSignedIn() && (isSuperAdmin() || canWriteSection('reports'));
+      allow create: if isSignedIn() && isValidId(reportId) && (isSuperAdmin() || canWriteSection('reports'));
+      allow update: if isSignedIn() && isValidId(reportId) && (isSuperAdmin() || canWriteSection('reports'));
+      allow delete: if isSignedIn() && isValidId(reportId) && (isSuperAdmin() || canDeleteSection('reports'));
     }
 
     // Match rules for messages
     match /messages/{messageId} {
       allow read: if isSignedIn();
-      allow create: if isSignedIn() && request.resource.data.senderId == request.auth.uid;
-      allow update, delete: if isSignedIn() && (
+      allow create: if isSignedIn() && isValidId(messageId) && incoming().senderId == request.auth.uid;
+      allow update: if isSignedIn() && isValidId(messageId) && (
         isSuperAdmin() ||
-        request.auth.uid == resource.data.senderId
+        request.auth.uid == existing().senderId
+      );
+      allow delete: if isSignedIn() && isValidId(messageId) && (
+        isSuperAdmin() ||
+        request.auth.uid == existing().senderId
       );
     }
 
     // Match rules for analytics
     match /analytics/{date} {
       allow read: if isSignedIn();
-      allow write: if isSignedIn() && (
+      allow create, update: if isSignedIn() && (
+        isSuperAdmin() ||
+        (hasUserDoc() && getUserDoc().get('role', 'user') == 'admin')
+      );
+      allow delete: if isSignedIn() && (
         isSuperAdmin() ||
         (hasUserDoc() && getUserDoc().get('role', 'user') == 'admin')
       );
@@ -199,7 +296,11 @@ service cloud.firestore {
     // Match rules for transactions
     match /transactions/{transactionId} {
       allow read: if isSignedIn();
-      allow write: if isSignedIn() && (
+      allow create, update: if isSignedIn() && isValidId(transactionId) && (
+        isSuperAdmin() ||
+        (hasUserDoc() && getUserDoc().get('role', 'user') == 'admin')
+      );
+      allow delete: if isSignedIn() && isValidId(transactionId) && (
         isSuperAdmin() ||
         (hasUserDoc() && getUserDoc().get('role', 'user') == 'admin')
       );

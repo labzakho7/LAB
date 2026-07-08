@@ -8,6 +8,17 @@ import { Input } from "../../../components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../../components/ui/table";
 import { PaginationControl } from '../../../components/ui/pagination-control';
 import { cn, isZakhoBranch } from "@/lib/utils";
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip as RechartsTooltip,
+  Cell,
+  CartesianGrid,
+  Legend
+} from 'recharts';
 import { 
   Activity,
   Beaker, 
@@ -20,6 +31,7 @@ import {
   ChevronRight,
   Filter,
   Plus,
+  Minus,
   Pencil,
   Trash2,
   Eye,
@@ -89,6 +101,24 @@ interface Sample {
   reportDate?: string;
 }
 
+const CustomChartTooltip = ({ active, payload }: any) => {
+  if (active && payload && payload.length) {
+    const data = payload[0].payload;
+    return (
+      <div className="bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800 p-2.5 rounded-xl shadow-lg text-right font-sans" dir="rtl">
+        <p className="text-[12px] font-black text-slate-950 dark:text-slate-50 mb-1">{data.name}</p>
+        <div className="flex items-center gap-1.5 justify-end">
+          <span className="w-2 h-2 rounded-full" style={{ backgroundColor: data.color }} />
+          <p className="text-[11px] font-bold text-slate-500 dark:text-slate-400">
+            ژمارەیا نمونەیان: <span className="font-black text-slate-900 dark:text-slate-50 font-mono">{data.value}</span>
+          </p>
+        </div>
+      </div>
+    );
+  }
+  return null;
+};
+
 export function SectionSamplesView({ 
   currentUserProfile, 
   departmentId, 
@@ -101,7 +131,10 @@ export function SectionSamplesView({
   const [samples, setSamples] = useState<Sample[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
+  const [filterStartDate, setFilterStartDate] = useState('');
+  const [filterEndDate, setFilterEndDate] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
+  const [showPerformanceChart, setShowPerformanceChart] = useState(true);
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [selectedSampleForDetails, setSelectedSampleForDetails] = useState<Sample | null>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
@@ -153,34 +186,34 @@ export function SectionSamplesView({
     reportDate: new Date().toISOString().split('T')[0],
     testCount: 1,
     workerName: '',
+    workerId: '',
     supervisorId: '',
     supervisorName: '',
+    station: '',
+    layer: '',
+    isRetest: false,
+    retestLabCode: '',
   });
 
   const isCubeTest = (tName?: string, dName?: string) => {
     const deptN = (dName || departmentName || '').toLowerCase();
     const testN = (tName || '').toLowerCase();
     
-    const isConcreteDept = deptN.includes('كونكریت') || 
-                           deptN.includes('كۆنكریت') || 
-                           deptN.includes('کۆنکریت') || 
-                           deptN.includes('concrete');
-                           
     const isCubeType = testN.includes('مکعب') || 
                        testN.includes('مكعب') || 
                        testN.includes('cube') || 
-                       testN.includes('cubes');
+                       testN.includes('cubes') ||
+                       testN.includes('قالب') ||
+                       deptN.includes('مکعب') ||
+                       deptN.includes('مكعب') ||
+                       deptN.includes('cube') ||
+                       deptN.includes('cubes') ||
+                       deptN.includes('قالب');
                        
-    return isConcreteDept && isCubeType;
+    return isCubeType;
   };
   
   const isActionableDepartment = true;
-
-  const showCubesColumns = 
-    (departmentName || '').toLowerCase().includes('كونكریت') || 
-    (departmentName || '').toLowerCase().includes('كۆنكریت') || 
-    (departmentName || '').toLowerCase().includes('کۆنکریت') || 
-    (departmentName || '').toLowerCase().includes('concrete');
 
   useEffect(() => {
     if (!currentUserProfile) return;
@@ -283,6 +316,10 @@ export function SectionSamplesView({
       workerId: sample.workerId || '',
       supervisorId: sample.supervisorId || '',
       supervisorName: sample.supervisorName || '',
+      station: sample.station || '',
+      layer: sample.layer || '',
+      isRetest: sample.isRetest || false,
+      retestLabCode: sample.retestLabCode || '',
     });
     setIsSampleDialogOpen(true);
   };
@@ -290,6 +327,15 @@ export function SectionSamplesView({
   const handleCreateSample = async (stayOpen: boolean = false) => {
     const errors: Record<string, string> = {};
     if (!newSample.labCode.trim()) errors.labCode = "کۆدێ تاقیگەهێ یێ پێتڤییە!";
+    
+    if (newSample.isRetest) {
+      if (!newSample.retestLabCode.trim()) {
+        errors.retestLabCode = "کۆدێ تاقیگەهێ یێ کۆن یێ پێتڤییە!";
+      } else if (!/^\d+$/.test(newSample.retestLabCode.trim())) {
+        errors.retestLabCode = "کۆدێ تاقیگەهێ یێ کۆن دڤێت ب تنێ ژمارە بن!";
+      }
+    }
+    
     if (!newSample.companyId) errors.companyId = "کۆمپانیەکێ هەلبژێره!";
     if (!newSample.projectId) errors.projectId = "پڕۆژەیەکێ هەلبژێره!";
     if (!newSample.branchId) errors.branchId = "لقەکێ هەلبژێره!";
@@ -389,6 +435,10 @@ export function SectionSamplesView({
           testCount: 1,
           workerName: '',
           workerId: '',
+          station: '',
+          layer: '',
+          isRetest: false,
+          retestLabCode: '',
         }));
       } else {
         setIsSampleDialogOpen(false);
@@ -421,10 +471,13 @@ export function SectionSamplesView({
       reportDate: new Date().toISOString().split('T')[0],
       testCount: 1,
       workerName: '',
+      workerId: '',
       supervisorId: '',
       supervisorName: '',
       station: '',
-      layer: ''
+      layer: '',
+      isRetest: false,
+      retestLabCode: ''
     });
     setSampleErrors({});
     setDuplicateError(null);
@@ -551,22 +604,56 @@ export function SectionSamplesView({
     return () => unsubscribe();
   }, [departmentId]);
 
-  const filteredSamples = samples.filter(s => 
-    (s.resultName && s.resultName.toLowerCase().includes(searchTerm.toLowerCase())) ||
-    (s.labCode && s.labCode.toLowerCase().includes(searchTerm.toLowerCase()))
-  );
+  const filteredSamples = samples.filter(s => {
+    // Search filter
+    const matchesSearch = !searchTerm ? true : (
+      (s.resultName && s.resultName.toLowerCase().includes(searchTerm.toLowerCase())) ||
+      (s.labCode && s.labCode.toLowerCase().includes(searchTerm.toLowerCase())) ||
+      (s.companyName && s.companyName.toLowerCase().includes(searchTerm.toLowerCase())) ||
+      (s.projectName && s.projectName.toLowerCase().includes(searchTerm.toLowerCase())) ||
+      (s.testName && s.testName.toLowerCase().includes(searchTerm.toLowerCase()))
+    );
+
+    // Date range filter based on reportDate or receivedDate
+    const targetDate = s.reportDate || s.receivedDate || '';
+    let matchesDate = true;
+    if (filterStartDate && targetDate < filterStartDate) {
+      matchesDate = false;
+    }
+    if (filterEndDate && targetDate > filterEndDate) {
+      matchesDate = false;
+    }
+
+    return matchesSearch && matchesDate;
+  });
 
   const totalPages = Math.ceil(filteredSamples.length / itemsPerPage);
   const currentSamples = filteredSamples.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
+  const showCubesColumns = React.useMemo(() => {
+    return currentSamples.some(s => isCubeTest(s.testName, departmentName || s.departmentName));
+  }, [currentSamples, departmentName]);
+
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchTerm, filteredSamples.length]);
+  }, [searchTerm, filterStartDate, filterEndDate]);
 
-  const totalLabCodesCount = samples.length;
-  const accountingPaidCount = samples.filter(s => payments[s.labCode] === true).length;
-  const waitingResultsCount = samples.filter(s => s.status === 'pending' || s.status === 'processing').length;
+  const totalLabCodesCount = filteredSamples.length;
+  const accountingPaidCount = filteredSamples.filter(s => payments[s.labCode] === true).length;
+  const waitingResultsCount = filteredSamples.filter(s => s.status === 'pending' || s.status === 'processing').length;
   const archiveCount = 0;
+
+  const chartData = React.useMemo(() => {
+    const pendingCount = filteredSamples.filter(s => s.status === 'pending' || s.status === 'processing').length;
+    const completedCount = filteredSamples.filter(s => s.status === 'completed' && s.resultName !== 'غير مطابق').length;
+    const rejectedCount = filteredSamples.filter(s => s.resultName === 'غير مطابق').length;
+
+    return [
+      { name: 'قيد الانتظار', value: pendingCount, color: '#f59e0b' },
+      { name: 'مكتملة', value: completedCount, color: '#10b981' },
+      { name: 'مرفوضة', value: rejectedCount, color: '#ef4444' }
+    ];
+  }, [filteredSamples]);
 
   return (
     <div className="flex-1 flex flex-col h-full overflow-hidden p-2.5 lg:p-4 bg-[#f8fafc] dark:bg-slate-950 text-slate-800 transition-colors duration-300" dir="rtl">
@@ -586,8 +673,9 @@ export function SectionSamplesView({
           </div>
         </div>
 
-        <div className="flex items-center gap-3.5 flex-wrap">
-          <div className="relative group w-full sm:w-[280px]">
+        <div className="flex items-center gap-2.5 flex-wrap">
+          {/* Search Box */}
+          <div className="relative group w-full sm:w-[240px]">
             <Search className="absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 dark:text-slate-500 group-focus-within:text-primary transition-all pointer-events-none" />
             <Input
               placeholder="لێگەڕیان ب کۆدی..."
@@ -596,6 +684,34 @@ export function SectionSamplesView({
               className="h-11 pr-10 pl-4 w-full rounded-xl bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800 text-[13px] font-bold text-right shadow-[0_1px_3px_rgba(0,0,0,0.02)] focus:border-primary/40 focus:ring-4 focus:ring-primary/10 transition-all outline-none"
               dir="rtl"
             />
+          </div>
+
+          {/* Report Date Filter */}
+          <div className="flex items-center gap-1 border border-slate-200/60 dark:border-slate-800 rounded-xl bg-white dark:bg-slate-900 px-3 h-11 text-[11px] font-bold text-slate-700 dark:text-slate-300 shadow-xs">
+            <Calendar className="h-4 w-4 text-primary opacity-70" />
+            <span className="opacity-50 select-none mr-1 text-[10px]">ژ مێژووا:</span>
+            <input 
+              type="date" 
+              value={filterStartDate} 
+              onChange={(e) => setFilterStartDate(e.target.value)}
+              className="bg-transparent border-none outline-none text-[11px] font-bold text-slate-800 dark:text-slate-200 w-[110px] text-right [color-scheme:light] dark:[color-scheme:dark]"
+            />
+            <span className="opacity-50 select-none mx-1 text-[10px]">بۆ:</span>
+            <input 
+              type="date" 
+              value={filterEndDate} 
+              onChange={(e) => setFilterEndDate(e.target.value)}
+              className="bg-transparent border-none outline-none text-[11px] font-bold text-slate-800 dark:text-slate-200 w-[110px] text-right [color-scheme:light] dark:[color-scheme:dark]"
+            />
+            {(filterStartDate || filterEndDate) && (
+              <button 
+                type="button"
+                onClick={() => { setFilterStartDate(''); setFilterEndDate(''); }}
+                className="text-slate-400 hover:text-rose-500 transition-colors p-1 cursor-pointer ml-1"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
           </div>
         </div>
       </div>
@@ -650,7 +766,8 @@ export function SectionSamplesView({
                 <TableHead className="text-right text-[10px] font-black uppercase tracking-[0.1em] h-11 pr-6 w-12 text-muted-foreground/40">#</TableHead>
                 <TableHead className="text-right text-[10px] font-black uppercase tracking-[0.1em] h-11 text-muted-foreground/40">کۆدێ تاقیگەهێ</TableHead>
                 <TableHead className="text-right text-[10px] font-black uppercase tracking-[0.1em] h-11 text-muted-foreground/40">پارەدان</TableHead>
-                <TableHead className="text-right text-[10px] font-black uppercase tracking-[0.1em] h-11 text-muted-foreground/40">کۆمپانیا & پڕۆژە</TableHead>
+                <TableHead className="text-right text-[10px] font-black uppercase tracking-[0.1em] h-11 text-muted-foreground/40">کۆمپانیا</TableHead>
+                <TableHead className="text-right text-[10px] font-black uppercase tracking-[0.1em] h-11 text-muted-foreground/40">پڕۆژە</TableHead>
                 <TableHead className="text-right text-[10px] font-black uppercase tracking-[0.1em] h-11 text-muted-foreground/40">تێست</TableHead>
                 <TableHead className="text-right text-[10px] font-black uppercase tracking-[0.1em] h-11 text-muted-foreground/40">ئیعاده فحص</TableHead>
                 {showCubesColumns && (
@@ -749,16 +866,18 @@ export function SectionSamplesView({
                         </div>
                       </TableCell>
 
-                      {/* Company & Project */}
+                      {/* Company */}
                       <TableCell>
-                        <div className="space-y-0.5">
-                          <p className="font-bold text-[12px] text-foreground leading-tight truncate max-w-[180px]">
-                            {sample.companyName}
-                          </p>
-                          <p className="text-[10px] font-medium text-muted-foreground/40 truncate max-w-[180px]">
-                            {sample.projectName || '---'}
-                          </p>
-                        </div>
+                        <span className="font-bold text-[12px] text-foreground leading-tight truncate max-w-[180px] block">
+                          {sample.companyName}
+                        </span>
+                      </TableCell>
+
+                      {/* Project */}
+                      <TableCell>
+                        <span className="text-[11px] font-medium text-muted-foreground/70 truncate max-w-[180px] block">
+                          {sample.projectName || '---'}
+                        </span>
                       </TableCell>
 
                       {/* Test */}
@@ -998,7 +1117,7 @@ export function SectionSamplesView({
                       className="mt-3 grid grid-cols-2 gap-4 p-4 rounded-xl bg-muted/20 border border-border/40 text-right"
                     >
                       <div className="space-y-1">
-                        <span className="text-[10px] font-bold text-muted-foreground">کۆپانیا نێرەر</span>
+                        <span className="text-[10px] font-bold text-muted-foreground">کۆمپانیا بەڵێندەر</span>
                         <p className="text-sm font-semibold text-foreground truncate">{formData.companyName}</p>
                       </div>
                       <div className="space-y-1">
@@ -1352,13 +1471,13 @@ export function SectionSamplesView({
             <div className="p-5 rounded-2xl border border-slate-200/50 dark:border-slate-800/60 bg-muted/5 space-y-4 text-right">
               <div className="flex items-center gap-2 border-b border-border/40 pb-2 mb-1">
                 <span className="w-1.5 h-4 bg-primary/80 rounded-full" />
-                <h4 className="text-[13px] font-black text-slate-700 dark:text-slate-300">٢. کۆمپانیا نێرەر و سەرپەرشتیکار</h4>
+                <h4 className="text-[13px] font-black text-slate-700 dark:text-slate-300">٢. کۆمپانیا بەڵێندەر و پڕۆژە</h4>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4.5">
                 <div className="space-y-1.5">
                   <Label className={cn("text-xs font-black uppercase tracking-wide mr-1", sampleErrors.companyId ? "text-destructive" : "text-muted-foreground")}>
-                    کۆمپانی (نێرەر)
+                    کۆمپانی (بەڵێندەر)
                   </Label>
                   <Select 
                     value={newSample.companyId} 
@@ -1473,13 +1592,52 @@ export function SectionSamplesView({
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-black text-muted-foreground uppercase tracking-wide mr-1">ژمارا دانەیان</Label>
-                  <Input 
-                    type="number" 
-                    value={newSample.testCount} 
-                    onChange={(e) => setNewSample({...newSample, testCount: parseInt(e.target.value) || 1})}
-                    className="h-11 rounded-xl text-center text-sm border-border bg-background font-mono text-base" 
-                  />
+                  <Label className="text-xs font-black text-muted-foreground mr-1 flex items-center gap-1.5">
+                    <Hash className="h-3 w-3 stroke-[2] opacity-75" />
+                    ژمارا دانەیان (Test Count)
+                  </Label>
+                  <div className="flex flex-col gap-2">
+                    <div className="flex items-center justify-between h-11 px-3 bg-slate-50/50 dark:bg-slate-900/40 border border-border rounded-xl shadow-3xs hover:border-slate-300 dark:hover:border-slate-700 transition-all duration-200 focus-within:ring-2 focus-within:ring-primary/10 focus-within:border-primary">
+                      <button
+                        type="button"
+                        onClick={() => setNewSample(prev => ({...prev, testCount: Math.max(1, prev.testCount - 1)}))}
+                        className="h-7 w-7 rounded-lg bg-background hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 hover:text-slate-800 dark:text-slate-200 flex items-center justify-center border border-slate-200/50 dark:border-slate-800/80 shadow-3xs transition-all active:scale-90 cursor-pointer"
+                      >
+                        <Minus className="h-3 w-3 stroke-[3]" />
+                      </button>
+                      <Input 
+                        type="number" 
+                        value={newSample.testCount} 
+                        onChange={(e) => setNewSample({...newSample, testCount: Math.max(1, Number(e.target.value) || 1)})}
+                        className="h-full w-16 text-center text-sm font-black font-mono text-primary bg-transparent border-none shadow-none focus-visible:ring-0 p-0 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none" 
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setNewSample(prev => ({...prev, testCount: prev.testCount + 1}))}
+                        className="h-7 w-7 rounded-lg bg-background hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-500 hover:text-slate-800 dark:text-slate-200 flex items-center justify-center border border-slate-200/50 dark:border-slate-800/80 shadow-3xs transition-all active:scale-90 cursor-pointer"
+                      >
+                        <Plus className="h-3 w-3 stroke-[3]" />
+                      </button>
+                    </div>
+
+                    {/* Common presets for easy one-tap selection */}
+                    <div className="flex items-center gap-1.5">
+                      {[1, 3, 6, 9].map((num) => (
+                        <button
+                          key={num}
+                          type="button"
+                          onClick={() => setNewSample({...newSample, testCount: num})}
+                          className={`flex-1 py-1.5 rounded-lg text-xs font-extrabold font-mono transition-all duration-200 border cursor-pointer ${
+                            newSample.testCount === num
+                              ? "bg-primary/10 border-primary/40 text-primary shadow-3xs"
+                              : "bg-background border-slate-200/60 dark:border-slate-800/60 text-slate-500 hover:bg-slate-50 hover:text-slate-700 dark:hover:bg-slate-900"
+                          }`}
+                        >
+                          {num}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                 </div>
               </div>
 
@@ -1493,52 +1651,114 @@ export function SectionSamplesView({
                 />
               </div>
 
-              <AnimatePresence>
-                {isCubeTest(newSample.testName, departmentName) && (
-                  <motion.div 
-                    initial={{ opacity: 0, height: 0, y: 10 }}
-                    animate={{ opacity: 1, height: 'auto', y: 0 }}
-                    exit={{ opacity: 0, height: 0, y: 10 }}
-                    className="p-4 rounded-lg bg-orange-500/[0.02] dark:bg-orange-500/[0.01] border border-orange-500/10 dark:border-orange-500/5 grid grid-cols-1 sm:grid-cols-2 gap-4 mt-1"
-                  >
-                    <div className="space-y-1">
-                      <Label className="text-[10px] font-black text-orange-600 dark:text-orange-400 uppercase tracking-wide mr-1 italic mb-0.5 px-1">مێکسەر ( خباطه )</Label>
-                      <Select 
-                        value={newSample.workerId || ""} 
-                        onValueChange={(val) => {
-                          const w = workers.find(x => x.id === val);
-                          if (w) setNewSample({...newSample, workerId: w.id, workerName: w.name});
-                        }}
-                      >
-                        <SelectTrigger className="h-9 rounded-lg text-right flex-row-reverse text-xs border-orange-500/20 bg-background focus:ring-orange-500/30">
-                          <span className="truncate">
-                            {newSample.workerId ? (workers.find(x => x.id === newSample.workerId)?.name || "هەلبژێره") : "هەلبژێره"}
-                          </span>
-                        </SelectTrigger>
-                        <SelectContent dir="rtl" className="rounded-lg border-border shadow-xl p-1 bg-background">
-                          {workers.map((worker) => (
-                            <SelectItem key={worker.id} value={worker.id} className="text-right font-bold py-2 rounded-md cursor-pointer text-xs">{worker.name}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
+            {/* SECTION 4: PRODUCTION & WORK INFO (پێزانینێن قالبکرن و کار) */}
+            <div className="p-5 rounded-2xl border border-slate-200/50 dark:border-slate-800/60 bg-muted/5 space-y-4 text-right">
+              <div className="flex items-center gap-2 border-b border-border/40 pb-2 mb-1">
+                <Construction className="h-4 w-4 text-primary shrink-0" />
+                <h4 className="text-[13px] font-black text-slate-700 dark:text-slate-300">٤. پێزانینێن قالبکرن</h4>
+              </div>
 
-                    <div className="space-y-1">
-                       <Label className="text-[10px] font-black uppercase tracking-wide mr-1 text-orange-600 dark:text-orange-400 italic mb-0.5 px-1">رێکەفتا قالب کرنێ</Label>
-                       <Input 
-                          type="date"
-                          value={newSample.castingDate}
-                          onChange={(e) => {
-                            setNewSample({...newSample, castingDate: e.target.value});
-                            if (sampleErrors.castingDate) setSampleErrors(prev => { const n = {...prev}; delete n.castingDate; return n; });
-                          }}
-                          className="h-9 rounded-lg text-right text-xs border-orange-500/20 bg-background font-mono focus-visible:ring-orange-500/30" 
-                       />
-                       {sampleErrors.castingDate && <p className="text-[9px] font-bold text-destructive px-1">{sampleErrors.castingDate}</p>}
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4.5">
+                {/* Mixer (Worker) */}
+                <div className="space-y-1.5 sm:col-span-1">
+                  <Label className="text-xs font-black text-muted-foreground mr-1 flex items-center gap-1.5">
+                    <UserCheck className="h-3 w-3 stroke-[2] opacity-75" />
+                    مێکسەر (خباطه)
+                  </Label>
+                  <Select 
+                    value={newSample.workerId || ""} 
+                    onValueChange={(val) => {
+                      const w = workers.find(x => x.id === val);
+                      if (w) setNewSample({...newSample, workerId: w.id, workerName: w.name});
+                    }}
+                  >
+                    <SelectTrigger className="h-11 rounded-xl text-right flex-row-reverse text-sm border-border bg-background">
+                      <span className="truncate">
+                        {newSample.workerId ? (workers.find(x => x.id === newSample.workerId)?.name || "هەلبژێره") : "هەلبژێره"}
+                      </span>
+                    </SelectTrigger>
+                    <SelectContent dir="rtl" className="rounded-lg border-border shadow-xl p-1 bg-background max-h-[180px] overflow-y-auto">
+                      {workers.map((worker) => (
+                        <SelectItem key={worker.id} value={worker.id} className="text-right font-bold py-2 rounded-md cursor-pointer text-sm">
+                          {worker.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {/* Casting Date */}
+                <div className="space-y-1.5 sm:col-span-1">
+                  <Label className={cn("text-xs font-black mr-1 flex items-center gap-1.5", sampleErrors.castingDate ? "text-destructive" : "text-muted-foreground")}>
+                    <Calendar className="h-3 w-3 stroke-[2] opacity-75" />
+                    رێکەفتا قالب کرنێ
+                  </Label>
+                  <Input 
+                    type="date"
+                    value={newSample.castingDate || ''}
+                    onChange={(e) => {
+                      setNewSample({...newSample, castingDate: e.target.value});
+                      if (sampleErrors.castingDate) setSampleErrors(prev => { const n = {...prev}; delete n.castingDate; return n; });
+                    }}
+                    className={cn("h-11 rounded-xl text-right text-sm border-border bg-background font-mono", sampleErrors.castingDate && "border-destructive/50 bg-destructive/5")} 
+                  />
+                  {sampleErrors.castingDate && <p className="text-[10px] font-bold text-destructive px-1">{sampleErrors.castingDate}</p>}
+                </div>
+              </div>
+            </div>
+
+            {/* Retest Toggle and Input inside Section View */}
+            <div className="p-5 rounded-2xl border border-slate-200/50 dark:border-slate-800/60 bg-muted/5 space-y-4 text-right">
+              <div className="flex items-center justify-between">
+                <div className="space-y-0.5">
+                  <Label className="text-xs font-black text-slate-800 dark:text-slate-200">ئایا ئەڤ پشکنینە دووبارەیە؟ (ئیعادە فەحس)</Label>
+                  <p className="text-[10px] text-slate-500 font-semibold">ئەگەر پشکنینە پاش تێکچوونێ هاتۆتەوە دووبارەکردنەوە</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNewSample(prev => ({
+                      ...prev,
+                      isRetest: !prev.isRetest,
+                      retestLabCode: !prev.isRetest ? prev.retestLabCode : ''
+                    }));
+                  }}
+                  className={cn(
+                    "relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none shadow-inner",
+                    newSample.isRetest ? "bg-primary" : "bg-slate-200 dark:bg-slate-800"
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-md ring-0 transition duration-200 ease-in-out",
+                      newSample.isRetest ? "-translate-x-5" : "translate-x-0"
+                    )}
+                  />
+                </button>
+              </div>
+
+              {newSample.isRetest && (
+                <motion.div 
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  className="space-y-1.5 pt-2"
+                >
+                  <Label className={cn("text-xs font-black mr-1 flex items-center gap-1.5", sampleErrors.retestLabCode ? "text-destructive" : "text-muted-foreground")}>
+                    کۆدێ تاقیگەهێ یێ کۆن (Old Lab Code)
+                  </Label>
+                  <Input 
+                    value={newSample.retestLabCode}
+                    onChange={(e) => {
+                      setNewSample({...newSample, retestLabCode: e.target.value});
+                      if (sampleErrors.retestLabCode) setSampleErrors(prev => { const n = {...prev}; delete n.retestLabCode; return n; });
+                    }}
+                    placeholder="بۆ نموونە: 1205"
+                    className={cn("h-11 rounded-xl text-right text-sm border-border bg-background font-mono", sampleErrors.retestLabCode && "border-destructive/50 bg-destructive/5")}
+                  />
+                  {sampleErrors.retestLabCode && <p className="text-[10px] font-bold text-destructive px-1">{sampleErrors.retestLabCode}</p>}
+                </motion.div>
+              )}
+            </div>
             </div>
           </div>
 

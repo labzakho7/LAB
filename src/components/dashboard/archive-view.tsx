@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogTitle } from "../../../components/ui/dialo
 import { Label } from "../../../components/ui/label";
 import { motion, AnimatePresence } from "motion/react";
 import { cn, isZakhoBranch, downloadReportFile } from "@/lib/utils";
+import { addQrCodeToPdf } from '../../lib/pdf-utils';
 import { 
   Archive, 
   Search, 
@@ -65,6 +66,7 @@ export function ArchiveView({ currentUserProfile }: { currentUserProfile: any })
   const [pdfFileError, setPdfFileError] = useState<string | null>(null);
   const [selectedFileName, setSelectedFileName] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [pdfMode, setPdfMode] = useState<'file' | 'url'>('file');
 
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 10;
@@ -234,10 +236,15 @@ export function ArchiveView({ currentUserProfile }: { currentUserProfile: any })
     setVerifiedByInput(sample.report?.verifiedBy || '');
     setNoteInput(sample.report?.note || '');
     setPdfFileError(null);
-    if (storedUrl.startsWith('data:application/pdf;base64,')) {
+    if (storedUrl.startsWith('data:')) {
       setSelectedFileName('ڕاپۆرتا بارکری (PDF Report)');
+      setPdfMode('file');
+    } else if (storedUrl) {
+      setSelectedFileName(null);
+      setPdfMode('url');
     } else {
       setSelectedFileName(null);
+      setPdfMode('file');
     }
     setIsPdfDialogOpen(true);
   };
@@ -259,10 +266,16 @@ export function ArchiveView({ currentUserProfile }: { currentUserProfile: any })
           });
       const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=400x400&data=${encodeURIComponent(qrTextData)}`;
 
+      // Embed QR code directly into PDF file if it is a local upload
+      let finalPdfUrl = pdfLink;
+      if (pdfLink.startsWith('data:application/pdf;base64,')) {
+        finalPdfUrl = await addQrCodeToPdf(pdfLink, qrTextData);
+      }
+
       await updateDoc(doc(db, 'samples', pdfUploadSample.id), {
         status: 'completed',
         report: {
-          pdfUrl: pdfUrlInput.trim(),
+          pdfUrl: finalPdfUrl,
           verifiedBy: verifiedByInput.trim(),
           note: noteInput.trim(),
           qrCode: qrUrl,
@@ -442,44 +455,33 @@ export function ArchiveView({ currentUserProfile }: { currentUserProfile: any })
         )}
       </AnimatePresence>
 
-      {/* SECTION 2: 4 Beautiful Metric Cards matching SamplesView exactly */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6 mb-4 shrink-0">
+      {/* SECTION 2: Clean and Simple Metric Cards Area */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4 shrink-0">
         {[
-          { label: 'ژمارا گشتی یا دۆسیان', value: totalClosedSamples.toLocaleString(), sub: 'کۆدێن تاقیگەهێ', icon: FolderArchive, color: 'indigo', bg: 'bg-indigo-500/10 dark:bg-indigo-500/20', text: 'text-indigo-600 dark:text-indigo-400', glow: 'shadow-indigo-500/5' },
-          { label: 'عەمەلیێن کارباری', value: totalClosedSamples.toLocaleString(), sub: 'کارێن دراو ب دروستی', icon: FileCheck, color: 'emerald', bg: 'bg-emerald-500/10 dark:bg-emerald-500/20', text: 'text-emerald-600 dark:text-emerald-400', glow: 'shadow-emerald-500/5' },
-          { label: 'کۆما کۆژمێ فەسڵکری', value: totalSettledRevenue.toLocaleString(), sub: 'IQD', icon: Wallet2, color: 'sky', bg: 'bg-sky-500/10 dark:bg-sky-500/20', text: 'text-sky-600 dark:text-sky-400', glow: 'shadow-sky-500/5' },
-          { label: 'داهاتێ گشتی', value: totalSettledRevenue.toLocaleString(), sub: 'پێکدێت دگەڵ راپۆرتێ', icon: Archive, color: 'amber', bg: 'bg-amber-500/10 dark:bg-amber-500/20', text: 'text-amber-600 dark:text-amber-400', glow: 'shadow-amber-500/5' },
+          { label: 'ژمارا گشتی یا دۆسیان', value: totalClosedSamples.toLocaleString(), sub: 'کۆدێن تاقیگەهێ', icon: FolderArchive, bg: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400' },
+          { label: 'عەمەلیێن کارباری', value: totalClosedSamples.toLocaleString(), sub: 'کارێن دراو ب دروستی', icon: FileCheck, bg: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-450' },
+          { label: 'کۆما کۆژمێ فەسڵکری', value: totalSettledRevenue.toLocaleString(), sub: 'IQD', icon: Wallet2, bg: 'bg-sky-500/10 text-sky-600 dark:text-sky-450' },
+          { label: 'داهاتێ گشتی', value: totalSettledRevenue.toLocaleString(), sub: 'پێکدێت دگەڵ راپۆرتێ', icon: Archive, bg: 'bg-amber-500/10 text-amber-600 dark:text-amber-450' },
         ].map((item, idx) => (
-          <div
+          <motion.div
             key={idx}
-            className={cn(
-              "relative bg-white dark:bg-slate-900 border border-slate-200/50 dark:border-slate-800/80 rounded-2xl p-5 lg:p-6 flex items-center gap-5 transition-all duration-300 overflow-hidden min-h-[105px] h-auto hover:-translate-y-1 hover:shadow-[0_12px_40px_rgba(0,0,0,0.06)]",
-              item.glow
-            )}
+            whileHover={{ y: -2 }}
+            className="bg-white dark:bg-slate-900 border border-slate-200/50 dark:border-slate-800/80 rounded-xl p-4 flex items-center justify-between gap-4 shadow-sm"
           >
-            {/* Visual bottom status line indicator */}
-            <div className={cn("absolute bottom-0 left-0 right-0 h-1.5", 
-              item.color === 'emerald' ? "bg-emerald-500" :
-              item.color === 'sky' ? "bg-sky-500" :
-              item.color === 'amber' ? "bg-amber-500" : "bg-indigo-500"
-            )} />
-
-            <div className={cn(
-              "h-12 w-12 rounded-2xl flex items-center justify-center transition-all duration-300 shrink-0 shadow-inner",
-              item.bg,
-              item.text
-            )}>
-              <item.icon className="h-6 w-6" />
-            </div>
-            
-            <div className="space-y-1.5 min-w-0 flex-1 text-right">
-              <p className="text-xs font-black text-slate-500 dark:text-slate-400 uppercase tracking-wider leading-none truncate">{item.label}</p>
-              <div className="flex items-baseline gap-2 flex-wrap">
-                <span className="text-2xl md:text-3xl font-black tracking-tight text-slate-900 dark:text-slate-50 tabular-nums leading-none">{item.value}</span>
-                <span className="text-[10px] md:text-xs font-black text-slate-400 dark:text-slate-500 leading-none">{item.sub}</span>
+            <div className="text-right space-y-1 flex-1 min-w-0">
+              <h4 className="text-slate-400 dark:text-slate-500 font-bold text-[11px] uppercase tracking-wide truncate">{item.label}</h4>
+              <div className="text-base font-black text-slate-900 dark:text-white tracking-tight leading-none font-sans flex items-baseline gap-1">
+                <span>{item.value}</span>
+                <span className="text-[10px] font-bold text-slate-400">{item.sub}</span>
               </div>
             </div>
-          </div>
+            <div className={cn(
+              "h-10 w-10 rounded-xl flex items-center justify-center shrink-0",
+              item.bg
+            )}>
+              <item.icon className="h-4.5 w-4.5" />
+            </div>
+          </motion.div>
         ))}
       </div>
 
@@ -505,7 +507,16 @@ export function ArchiveView({ currentUserProfile }: { currentUserProfile: any })
                   onClick={() => requestSort('companyName')}
                 >
                   <div className="flex items-center gap-1.5">
-                    کۆمپانیا & پڕۆژە
+                    کۆمپانیا
+                    <ArrowUpDown className="h-3 w-3 opacity-20" />
+                  </div>
+                </TableHead>
+                <TableHead 
+                  className="text-right text-[10px] font-black uppercase tracking-[0.1em] h-10 text-muted-foreground/40 cursor-pointer hover:text-primary transition-colors"
+                  onClick={() => requestSort('projectName')}
+                >
+                  <div className="flex items-center gap-1.5">
+                    پڕۆژە
                     <ArrowUpDown className="h-3 w-3 opacity-20" />
                   </div>
                 </TableHead>
@@ -583,27 +594,21 @@ export function ArchiveView({ currentUserProfile }: { currentUserProfile: any })
                         </div>
                       </TableCell>
 
-                      <TableCell>
+                      <TableCell dir="rtl">
                         <div className="flex justify-start">
-                          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 dark:border-emerald-500/10 h-6">
-                            <span className="relative flex h-1.5 w-1.5">
-                              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                              <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500"></span>
-                            </span>
-                            <span>هاتیەدان</span>
-                          </div>
+                          <span className="text-[12px] font-black text-emerald-600 dark:text-emerald-450">هاتیەدان</span>
                         </div>
                       </TableCell>
                       
                       <TableCell>
-                        <div className="space-y-0.5">
-                          <p className="font-bold text-[12px] text-foreground leading-tight">
-                            {item.companyName}
-                          </p>
-                          <p className="text-[10px] font-medium text-muted-foreground/40 truncate">
-                            {item.projectName}
-                          </p>
-                        </div>
+                        <span className="font-bold text-[12px] text-foreground leading-tight">
+                          {item.companyName}
+                        </span>
+                      </TableCell>
+                      <TableCell>
+                        <span className="text-[11px] font-medium text-muted-foreground/70 truncate block max-w-[200px]">
+                          {item.projectName}
+                        </span>
                       </TableCell>
 
                       <TableCell>
@@ -616,14 +621,14 @@ export function ArchiveView({ currentUserProfile }: { currentUserProfile: any })
                         </span>
                       </TableCell>
 
-                      <TableCell className="hidden sm:table-cell font-mono font-black text-xs text-emerald-600">
-                        {item.price.toLocaleString()} IQD
+                      <TableCell className="hidden sm:table-cell text-right">
+                        <span className="text-[13px] font-bold text-slate-700 dark:text-slate-300 tabular-nums">
+                          {item.price.toLocaleString()} <span className="text-[10px] text-muted-foreground/40 mr-0.5 font-normal">د.ع</span>
+                        </span>
                       </TableCell>
 
                       <TableCell>
-                        <div className="inline-flex items-center justify-center px-4 py-1 rounded-full text-[9px] font-bold uppercase tracking-widest border h-5 bg-emerald-500/10 text-emerald-600 border-emerald-500/20">
-                          ئەرشیف
-                        </div>
+                        <span className="text-[12px] font-bold text-emerald-600 dark:text-emerald-450">ئەرشیف</span>
                       </TableCell>
 
                       <TableCell className="text-center" onClick={(e) => e.stopPropagation()}>
@@ -749,112 +754,164 @@ export function ArchiveView({ currentUserProfile }: { currentUserProfile: any })
                 </div>
               </div>
 
-              <div className="space-y-3">
-                <Label className="text-xs font-bold text-muted-foreground mr-1">ڕائێخستنا ڕاپۆرتێ (مەلەفێ PDF)</Label>
-                
-                <div className="grid grid-cols-1 gap-4">
-                  {/* File Upload Drop Area with Drag & Drop events support */}
-                  <label 
-                    onDragOver={(e) => {
-                      e.preventDefault();
-                      setIsDragging(true);
-                    }}
-                    onDragLeave={(e) => {
-                      e.preventDefault();
-                      setIsDragging(false);
-                    }}
-                    onDrop={(e) => {
-                      e.preventDefault();
-                      setIsDragging(false);
-                      const file = e.dataTransfer.files?.[0];
-                      if (file) {
-                        if (file.type !== 'application/pdf') {
-                          setPdfFileError('تکایە تەنها فایلا PDF باربکە!');
-                          return;
-                        }
-                        if (file.size > 1536000) { // 1.5MB limit
-                          setPdfFileError('قەبارێ ڕاپۆرتێ زۆرە، تکایە فایلەکا کێمتر ژ 1.5MB هەلبژێرە!');
-                          return;
-                        }
-                        setPdfFileError(null);
-                        setSelectedFileName(file.name);
-                        
-                        const reader = new FileReader();
-                        reader.onloadend = () => {
-                          setPdfUrlInput(reader.result as string);
-                        };
-                        reader.readAsDataURL(file);
-                      }
-                    }}
+              <div className="space-y-4">
+                <div className="flex bg-slate-100 dark:bg-slate-800/80 p-1 rounded-xl w-full border border-slate-200/50 dark:border-slate-700/50">
+                  <button
+                    type="button"
+                    onClick={() => setPdfMode('file')}
                     className={cn(
-                      "border-2 border-dashed rounded-xl p-6 flex flex-col items-center justify-center gap-2 cursor-pointer transition-all group relative overflow-hidden",
-                      isDragging 
-                        ? "border-primary bg-primary/5 scale-[1.02] shadow-inner" 
-                        : "border-border hover:border-primary/50 dark:hover:border-primary/30 bg-muted/20 hover:bg-primary/[0.02]"
+                      "flex-1 text-center py-2 text-[11px] font-black rounded-lg transition-all cursor-pointer",
+                      pdfMode === 'file' 
+                        ? "bg-white dark:bg-slate-900 text-primary shadow-sm border border-slate-200/30 dark:border-slate-800/30" 
+                        : "text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
                     )}
                   >
-                    <input 
-                      type="file" 
-                      accept=".pdf" 
-                      className="hidden" 
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        if (file) {
-                          if (file.type !== 'application/pdf') {
-                            setPdfFileError('تکایە تەنها فایلا PDF باربکە!');
-                            return;
-                          }
-                          if (file.size > 1536000) { // 1.5MB limit
-                            setPdfFileError('قەبارێ ڕاپۆرتێ زۆرە، تکایە فایلەکا کێمتر ژ 1.5MB هەلبژێرە!');
-                            return;
-                          }
-                          setPdfFileError(null);
-                          setSelectedFileName(file.name);
-                          
-                          const reader = new FileReader();
-                          reader.onloadend = () => {
-                            setPdfUrlInput(reader.result as string);
-                          };
-                          reader.readAsDataURL(file);
-                        }
-                      }}
-                    />
-                    <div className="h-10 w-10 rounded-xl bg-primary/5 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
-                      <UploadCloud className="h-5 w-5" />
-                    </div>
-                    <div className="text-center">
-                      <p className="text-xs font-bold text-foreground">فایلا سکەنکەری PDF باربکە</p>
-                      <p className="text-[10px] text-muted-foreground/60 mt-1">بکێشه لێرە یان کلیک بکە بۆ هەلبژاردنێ (ماکسیمم 1.5 MB)</p>
-                    </div>
-                  </label>
-
-                  {/* Show preview info if PDF/image is loaded */}
-                  {pdfUrlInput && (
-                    <div className="p-4 rounded-xl bg-primary/15 border border-primary/20 flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <div className="h-9 w-9 rounded-xl bg-primary/20 text-primary flex items-center justify-center">
-                          <CheckCircle2 className="h-5 w-5" />
-                        </div>
-                        <div className="text-right flex-1 min-w-0">
-                          <p className="text-xs font-bold text-foreground">ڕابۆرت ب سەرکەفتن هاتە ئامادەکرن</p>
-                          <p className="text-[10px] text-muted-foreground font-mono max-w-[280px] truncate">
-                            {selectedFileName || (pdfUrlInput.startsWith('data:') ? 'داتایا فایلا بارکری (Local File)' : pdfUrlInput)}
-                          </p>
-                        </div>
-                      </div>
-                      <Button 
-                        type="button" 
-                        variant="ghost" 
-                        size="sm" 
-                        className="h-8 rounded-lg hover:bg-rose-500/10 text-rose-500 cursor-pointer text-xs font-bold"
-                        onClick={() => {
-                          setSelectedFileName(null);
-                          setPdfUrlInput('');
-                          setPdfFileError(null);
+                    بارکرنا فایلێ لۆکاڵی (Local Upload)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPdfMode('url')}
+                    className={cn(
+                      "flex-1 text-center py-2 text-[11px] font-black rounded-lg transition-all cursor-pointer",
+                      pdfMode === 'url' 
+                        ? "bg-white dark:bg-slate-900 text-primary shadow-sm border border-slate-200/30 dark:border-slate-800/30" 
+                        : "text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
+                    )}
+                  >
+                    لینکێ سەر هێڵ (Online URL)
+                  </button>
+                </div>
+                
+                <div className="grid grid-cols-1 gap-4">
+                  {pdfMode === 'file' ? (
+                    <>
+                      {/* File Upload Drop Area with Drag & Drop events support */}
+                      <label 
+                        onDragOver={(e) => {
+                          e.preventDefault();
+                          setIsDragging(true);
                         }}
+                        onDragLeave={(e) => {
+                          e.preventDefault();
+                          setIsDragging(false);
+                        }}
+                        onDrop={(e) => {
+                          e.preventDefault();
+                          setIsDragging(false);
+                          const file = e.dataTransfer.files?.[0];
+                          if (file) {
+                            if (file.type !== 'application/pdf') {
+                              setPdfFileError('تکایە تەنها فایلا PDF باربکە!');
+                              return;
+                            }
+                            if (file.size > 1536000) { // 1.5MB limit
+                              setPdfFileError('قەبارێ ڕاپۆرتێ زۆرە، تکایە فایلەکا کێمتر ژ 1.5MB هەلبژێرە!');
+                              return;
+                            }
+                            setPdfFileError(null);
+                            setSelectedFileName(file.name);
+                            
+                            const reader = new FileReader();
+                            reader.onloadend = () => {
+                              setPdfUrlInput(reader.result as string);
+                            };
+                            reader.readAsDataURL(file);
+                          }
+                        }}
+                        className={cn(
+                          "border-2 border-dashed rounded-xl p-6 flex flex-col items-center justify-center gap-2 cursor-pointer transition-all group relative overflow-hidden",
+                          isDragging 
+                            ? "border-primary bg-primary/5 scale-[1.02] shadow-inner" 
+                            : "border-border hover:border-primary/50 dark:hover:border-primary/30 bg-muted/20 hover:bg-primary/[0.02]"
+                        )}
                       >
-                        ژێبرن
-                      </Button>
+                        <input 
+                          type="file" 
+                          accept=".pdf" 
+                          className="hidden" 
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            if (file) {
+                              if (file.type !== 'application/pdf') {
+                                setPdfFileError('تکایە تەنها فایلا PDF باربکە!');
+                                return;
+                              }
+                              if (file.size > 1536000) { // 1.5MB limit
+                                setPdfFileError('قەبارێ ڕاپۆرتێ زۆرە، تکایە فایلەکا کێمتر ژ 1.5MB هەلبژێرە!');
+                                return;
+                              }
+                              setPdfFileError(null);
+                              setSelectedFileName(file.name);
+                              
+                              const reader = new FileReader();
+                              reader.onloadend = () => {
+                                setPdfUrlInput(reader.result as string);
+                              };
+                              reader.readAsDataURL(file);
+                            }
+                          }}
+                        />
+                        <div className="h-10 w-10 rounded-xl bg-primary/5 flex items-center justify-center text-primary group-hover:scale-110 transition-transform">
+                          <UploadCloud className="h-5 w-5" />
+                        </div>
+                        <div className="text-center">
+                          <p className="text-xs font-bold text-foreground">فایلا سکەنکەری PDF باربکە</p>
+                          <p className="text-[10px] text-muted-foreground/60 mt-1">بکێشه لێرە یان کلیک بکە بۆ هەلبژاردنێ (ماکسیمم 1.5 MB)</p>
+                        </div>
+                      </label>
+
+                      {/* Show preview info if PDF/image is loaded */}
+                      {pdfUrlInput && pdfUrlInput.startsWith('data:') && (
+                        <div className="p-4 rounded-xl bg-primary/15 border border-primary/20 flex items-center justify-between">
+                          <div className="flex items-center gap-3">
+                            <div className="h-9 w-9 rounded-xl bg-primary/20 text-primary flex items-center justify-center">
+                              <CheckCircle2 className="h-5 w-5" />
+                            </div>
+                            <div className="text-right flex-1 min-w-0">
+                              <p className="text-xs font-bold text-foreground">ڕابۆرت ب سەرکەفتن هاتە ئامادەکرن</p>
+                              <p className="text-[10px] text-muted-foreground font-mono max-w-[280px] truncate">
+                                {selectedFileName || 'داتایا فایلا بارکری (Local File)'}
+                              </p>
+                            </div>
+                          </div>
+                          <Button 
+                            type="button" 
+                            variant="ghost" 
+                            size="sm" 
+                            className="h-8 rounded-lg hover:bg-rose-500/10 text-rose-500 cursor-pointer text-xs font-bold"
+                            onClick={() => {
+                              setSelectedFileName(null);
+                              setPdfUrlInput('');
+                              setPdfFileError(null);
+                            }}
+                          >
+                            ژێبرن
+                          </Button>
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    /* Alternative URL Input Option */
+                    <div className="space-y-2">
+                      <Label className="text-xs font-bold text-muted-foreground mr-1">لینکێ ڕاپۆرتێ (URL)</Label>
+                      <div className="relative group">
+                        <div className="absolute right-3.5 top-1/2 -translate-y-1/2">
+                          <Download className="h-4 w-4 text-muted-foreground/45 group-focus-within:text-primary transition-colors pointer-events-none" />
+                        </div>
+                        <Input 
+                          placeholder="لینکێ لێرە بنڤیسە..." 
+                          value={pdfUrlInput.startsWith('data:') ? '' : pdfUrlInput}
+                          onChange={(e) => {
+                            setPdfUrlInput(e.target.value);
+                            if (!e.target.value.trim()) {
+                              setSelectedFileName(null);
+                            } else {
+                              setSelectedFileName('ئادرێسێ دەرەکی (External URL)');
+                            }
+                          }}
+                          className="h-10 pr-10 rounded-xl border-border bg-background text-right text-sm font-mono font-medium"
+                        />
+                      </div>
                     </div>
                   )}
 
@@ -864,31 +921,6 @@ export function ArchiveView({ currentUserProfile }: { currentUserProfile: any })
                       <span>{pdfFileError}</span>
                     </p>
                   )}
-
-                  {/* Alternative URL Input Option */}
-                  <div className="space-y-2">
-                    <Label className="text-xs font-bold text-muted-foreground mr-1">ڕێکارێ بەدیل: لینکێ ڕاپۆرتێ (URL)</Label>
-                    <div className="relative group">
-                      <div className="absolute right-3.5 top-1/2 -translate-y-1/2">
-                        <Download className="h-4 w-4 text-muted-foreground/45 group-focus-within:text-primary transition-colors pointer-events-none" />
-                      </div>
-                      <Input 
-                        placeholder="لینکێ لێرە بنڤیسە..." 
-                        value={pdfUrlInput.startsWith('data:') ? '' : pdfUrlInput}
-                        onChange={(e) => {
-                          setPdfUrlInput(e.target.value);
-                          if (e.target.value.startsWith('data:')) {
-                            setSelectedFileName('ڕاپۆرتا بارکری (PDF Report)');
-                          } else if (!e.target.value.trim()) {
-                            setSelectedFileName(null);
-                          } else {
-                            setSelectedFileName('ئادرێسێ دەرەکی (External URL)');
-                          }
-                        }}
-                        className="h-10 pr-10 rounded-xl border-border bg-background text-right text-sm font-mono font-medium"
-                      />
-                    </div>
-                  </div>
                 </div>
               </div>
 

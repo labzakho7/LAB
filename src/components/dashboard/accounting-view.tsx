@@ -711,44 +711,33 @@ export function AccountingView({
         </div>
       </div>
 
-      {/* SECTION 2: Beautiful Metric Cards Area matching Overview cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4.5 mb-4 shrink-0">
+      {/* SECTION 2: Clean and Simple Metric Cards Area */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-4 shrink-0">
         {[
-          { label: 'کوما پارەیێن وەرگرتی', value: totalPaid.toLocaleString(), sub: 'IQD', icon: Wallet2, color: 'emerald', bg: 'bg-emerald-550/10 dark:bg-emerald-500/10', border: 'border-emerald-100 dark:border-emerald-950/30', text: 'text-emerald-600 dark:text-emerald-400', glow: 'shadow-emerald-500/5' },
-          { label: 'کوما پارەیێن نەدراو', value: totalRemaining.toLocaleString(), sub: 'IQD', icon: AlertCircle, color: 'rose', bg: 'bg-rose-550/10 dark:bg-rose-500/10', border: 'border-rose-100 dark:border-rose-900/30', text: 'text-rose-600 dark:text-rose-400', glow: 'shadow-rose-500/5' },
-          { label: 'مامەڵەیێن پارهدان', value: totalPaidCount, sub: 'مامەڵە', icon: Hash, color: 'sky', bg: 'bg-sky-550/10 dark:bg-sky-500/10', border: 'border-sky-100 dark:border-sky-900/30', text: 'text-sky-600 dark:text-sky-400', glow: 'shadow-sky-500/5' },
-          { label: 'مامەڵەیێن نەدان', value: totalUnpaidCount, sub: 'مامەڵە', icon: Hash, color: 'amber', bg: 'bg-amber-550/10 dark:bg-amber-500/10', border: 'border-amber-100 dark:border-amber-900/30', text: 'text-amber-600 dark:text-amber-400', glow: 'shadow-amber-500/5' },
+          { label: 'کوما پارەیێن وەرگرتی', value: totalPaid.toLocaleString(), sub: 'IQD', icon: Wallet2, bg: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-450' },
+          { label: 'کوما پارەیێن نەدراو', value: totalRemaining.toLocaleString(), sub: 'IQD', icon: AlertCircle, bg: 'bg-rose-500/10 text-rose-600 dark:text-rose-450' },
+          { label: 'مامەڵەیێن پارهدان', value: totalPaidCount, sub: 'مامەڵە', icon: Hash, bg: 'bg-sky-500/10 text-sky-600 dark:text-sky-450' },
+          { label: 'مامەڵەیێن نەدان', value: totalUnpaidCount, sub: 'مامەڵە', icon: Hash, bg: 'bg-amber-500/10 text-amber-600 dark:text-amber-450' },
         ].map((item, idx) => (
-          <div
+          <motion.div
             key={idx}
-            className={cn(
-              "relative bg-white dark:bg-slate-900 border border-slate-200/50 dark:border-slate-800/80 rounded-2xl p-4.5 lg:p-5 flex items-center gap-4 transition-all duration-300 overflow-hidden min-h-[92px] h-auto hover:-translate-y-1 hover:shadow-[0_12px_36px_rgba(0,0,0,0.06)]",
-              item.glow
-            )}
+            whileHover={{ y: -2 }}
+            className="bg-white dark:bg-slate-900 border border-slate-200/50 dark:border-slate-800/80 rounded-xl p-4 flex items-center justify-between gap-4 shadow-sm"
           >
-            {/* Visual bottom status line indicator */}
-            <div className={cn("absolute bottom-0 left-0 right-0 h-1.5", 
-              item.color === 'emerald' ? "bg-emerald-500" :
-              item.color === 'rose' ? "bg-rose-500" :
-              item.color === 'sky' ? "bg-sky-500" : "bg-amber-500"
-            )} />
-
-            <div className={cn(
-              "h-12 w-12 rounded-2xl flex items-center justify-center transition-all duration-300 shrink-0 shadow-sm",
-              item.bg,
-              item.text
-            )}>
-              <item.icon className="h-5.5 w-5.5 stroke-[2.2]" />
-            </div>
-            
-            <div className="space-y-1.5 min-w-0">
-              <p className="text-[11px] lg:text-xs font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest leading-none truncate">{item.label}</p>
-              <div className="flex items-baseline gap-2 flex-wrap">
-                <span className="text-base lg:text-lg font-black tracking-tight text-slate-900 dark:text-slate-50 tabular-nums leading-none">{item.value}</span>
-                <span className="text-[10px] lg:text-xs font-black text-slate-400 dark:text-slate-500 leading-none">{item.sub}</span>
+            <div className="text-right space-y-1 flex-1 min-w-0">
+              <h4 className="text-slate-400 dark:text-slate-500 font-bold text-[11px] uppercase tracking-wide truncate">{item.label}</h4>
+              <div className="text-base font-black text-slate-900 dark:text-white tracking-tight leading-none font-sans flex items-baseline gap-1">
+                <span>{item.value}</span>
+                <span className="text-[10px] font-bold text-slate-400">{item.sub}</span>
               </div>
             </div>
-          </div>
+            <div className={cn(
+              "h-10 w-10 rounded-xl flex items-center justify-center shrink-0",
+              item.bg
+            )}>
+              <item.icon className="h-4.5 w-4.5" />
+            </div>
+          </motion.div>
         ))}
       </div>
 
@@ -761,7 +750,8 @@ export function AccountingView({
                 <TableHead className="text-right text-[10px] font-black uppercase tracking-[0.1em] h-12 pr-6 w-12 text-muted-foreground/40">#</TableHead>
                 <TableHead className="text-right text-[10px] font-black uppercase tracking-[0.1em] h-12 text-muted-foreground/40">کۆدێ تاقیگەهێ</TableHead>
                 <TableHead className="text-right text-[10px] font-black uppercase tracking-[0.1em] h-12 text-muted-foreground/40">وەسلا ( ٣٧ ئە )</TableHead>
-                <TableHead className="text-right text-[10px] font-black uppercase tracking-[0.1em] h-12 text-muted-foreground/40">کۆمپانیا & پڕۆژە</TableHead>
+                <TableHead className="text-right text-[10px] font-black uppercase tracking-[0.1em] h-12 text-muted-foreground/40">کۆمپانیا</TableHead>
+                <TableHead className="text-right text-[10px] font-black uppercase tracking-[0.1em] h-12 text-muted-foreground/40">پڕۆژە</TableHead>
                 <TableHead className="text-right text-[10px] font-black uppercase tracking-[0.1em] h-12 text-muted-foreground/40">تێست</TableHead>
                 <TableHead className="text-center text-[10px] font-black uppercase tracking-[0.1em] h-12 text-muted-foreground/40">بڕێ پارەی (Required)</TableHead>
                 <TableHead className="text-center text-[10px] font-black uppercase tracking-[0.1em] h-12 text-muted-foreground/40">پارێ وەرگرتی</TableHead>
@@ -832,10 +822,10 @@ export function AccountingView({
                       </TableCell>
  
                       <TableCell>
-                        <div className="flex flex-col gap-0.5 leading-tight text-right">
-                          <span className="text-[12px] font-bold text-foreground/90 truncate max-w-[150px]">{item.companyName}</span>
-                          <span className="text-[9px] text-muted-foreground font-medium truncate max-w-[150px] uppercase tracking-tighter opacity-50">{item.projectName !== '---' ? item.projectName : ''}</span>
-                        </div>
+                        <span className="text-[12px] font-bold text-foreground/90 truncate max-w-[150px] block">{item.companyName}</span>
+                      </TableCell>
+                      <TableCell>
+                        <span className="text-[11px] text-muted-foreground font-medium truncate max-w-[150px] block">{item.projectName !== '---' ? item.projectName : '---'}</span>
                       </TableCell>
 
                       <TableCell>
@@ -843,39 +833,26 @@ export function AccountingView({
                       </TableCell>
  
                       <TableCell className="text-center">
-                        <div className="inline-flex flex-col items-center bg-muted/20 px-3 py-1 rounded-lg border border-border/40 min-w-[100px]">
-                          <span className="text-[12px] font-bold text-foreground tabular-nums">{numericPrice.toLocaleString()}</span>
-                          <span className="text-[8px] font-bold opacity-30">د.ع</span>
-                        </div>
+                        <span className="text-[13px] font-bold text-slate-700 dark:text-slate-300 tabular-nums">
+                          {numericPrice.toLocaleString()} <span className="text-[10px] text-muted-foreground/40 mr-0.5 font-normal">د.ع</span>
+                        </span>
                       </TableCell>
 
                       <TableCell className="text-center">
-                        <div className={cn(
-                          "inline-flex flex-col items-center px-3 py-1 rounded-lg border min-w-[100px]",
-                          paidAmount > 0 ? "bg-emerald-500/5 border-emerald-500/20 text-emerald-600" : "bg-muted/10 border-border/20 text-muted-foreground/40"
+                        <span className={cn(
+                          "text-[13px] font-bold tabular-nums",
+                          paidAmount > 0 ? "text-emerald-600 dark:text-emerald-450" : "text-slate-400 dark:text-slate-600"
                         )}>
-                          <span className="text-[12px] font-bold tabular-nums">{paidAmount.toLocaleString()}</span>
-                          <span className="text-[8px] font-bold opacity-50">د.ع</span>
-                        </div>
+                          {paidAmount.toLocaleString()} <span className="text-[10px] opacity-40 mr-0.5 font-normal">د.ع</span>
+                        </span>
                       </TableCell>
 
                        <TableCell className="text-center">
                         <div className="flex justify-center">
                           {item.isPaid ? (
-                            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 dark:border-emerald-500/10 h-6">
-                              <span className="relative flex h-1.5 w-1.5">
-                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                                <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500"></span>
-                              </span>
-                              <span>هاتیەدان</span>
-                            </div>
+                            <span className="text-[12px] font-black text-emerald-600 dark:text-emerald-450">هاتیەدان</span>
                           ) : (
-                            <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-black bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 dark:border-rose-500/10 h-6">
-                              <span className="relative flex h-1.5 w-1.5">
-                                <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-rose-500"></span>
-                              </span>
-                              <span>نەهاتیەدان</span>
-                            </div>
+                            <span className="text-[12px] font-black text-rose-500">نەهاتیەدان</span>
                           )}
                         </div>
                       </TableCell>

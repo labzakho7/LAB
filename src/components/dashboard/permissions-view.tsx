@@ -52,7 +52,7 @@ const STATIC_SECTIONS = [
   { id: 'supervisors', label: 'سەرپەرشتیار' },
   { id: 'departments', label: 'بەشێن تاقیگەهێ' },
   { id: 'tests', label: 'تێست' },
-  { id: 'workers', label: 'خەبات' },
+  { id: 'workers', label: 'مێکسەر (خەلاتە)' },
   { id: 'results', label: 'ئەنجام' },
   { id: 'users', label: 'بکارهێنەر' },
   { id: 'activity', label: 'چالاکی' },

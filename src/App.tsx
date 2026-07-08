@@ -101,6 +101,8 @@ import { Toaster, toast } from 'sonner';
 export default function App() {
   const [user, setUser] = useState<any | null>(null);
   const [userProfile, setUserProfile] = useState<any>(null);
+  const [systemConfig, setSystemConfig] = useState<any>(null);
+  const [isOutsideWorkingHours, setIsOutsideWorkingHours] = useState(false);
   const [loading, setLoading] = useState(true);
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [activeTab, setActiveTab] = useState('dashboard');
@@ -127,6 +129,112 @@ export default function App() {
       return newState;
     });
   };
+
+  // System Config and Working Hours Lock Effect
+  useEffect(() => {
+    const unsub = onSnapshot(doc(db, 'system_settings', 'global'), (snapshot) => {
+      if (snapshot.exists()) {
+        setSystemConfig(snapshot.data());
+      } else {
+        setSystemConfig({
+          workingHoursStart: '08:00',
+          workingHoursEnd: '17:00'
+        });
+      }
+    }, (error) => {
+      console.error("Error subscribing to system settings in App:", error);
+    });
+    return () => unsub();
+  }, []);
+
+  useEffect(() => {
+    if (!systemConfig) return;
+    
+    const checkTime = () => {
+      const start = systemConfig.workingHoursStart || '08:00';
+      const end = systemConfig.workingHoursEnd || '17:00';
+      
+      const now = new Date();
+      const currentMin = now.getHours() * 60 + now.getMinutes();
+      
+      const [sh, sm] = start.split(':').map(Number);
+      const [eh, em] = end.split(':').map(Number);
+      
+      const startMin = sh * 60 + sm;
+      const endMin = eh * 60 + em;
+      
+      let outside = false;
+      if (startMin <= endMin) {
+        outside = currentMin < startMin || currentMin > endMin;
+      } else {
+        // Overnight work hours
+        outside = currentMin < startMin && currentMin > endMin;
+      }
+      setIsOutsideWorkingHours(outside);
+    };
+
+    checkTime();
+    const interval = setInterval(checkTime, 15000); // Check every 15 seconds
+    return () => clearInterval(interval);
+  }, [systemConfig]);
+
+  // Dynamic Theme Color Effect
+  useEffect(() => {
+    if (!systemConfig) return;
+    const color = systemConfig.primaryColor || '#3b82f6';
+    
+    const hexToHsl = (hex: string): string => {
+      try {
+        if (!hex || typeof hex !== 'string') return '221.2 83.2% 53.3%';
+        hex = hex.replace(/^#/, '').trim();
+        if (hex.length === 3) {
+          hex = hex[0] + hex[0] + hex[1] + hex[1] + hex[2] + hex[2];
+        }
+        if (hex.length !== 6) {
+          return '221.2 83.2% 53.3%';
+        }
+        const r = parseInt(hex.substring(0, 2), 16) / 255;
+        const g = parseInt(hex.substring(2, 4), 16) / 255;
+        const b = parseInt(hex.substring(4, 6), 16) / 255;
+
+        if (isNaN(r) || isNaN(g) || isNaN(b)) {
+          return '221.2 83.2% 53.3%';
+        }
+
+        const max = Math.max(r, g, b);
+        const min = Math.min(r, g, b);
+        let h = 0, s = 0, l = (max + min) / 2;
+
+        if (max !== min) {
+          const d = max - min;
+          s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+          switch (max) {
+            case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+            case g: h = (b - r) / d + 2; break;
+            case b: h = (r - g) / d + 4; break;
+          }
+          h /= 6;
+        }
+
+        h = Math.round(h * 360);
+        s = Math.round(s * 100);
+        l = Math.round(l * 100);
+
+        return `${h} ${s}% ${l}%`;
+      } catch (err) {
+        console.error("hexToHsl error:", err);
+        return '221.2 83.2% 53.3%';
+      }
+    };
+
+    try {
+      const hslVal = hexToHsl(color);
+      document.documentElement.style.setProperty('--primary', hslVal);
+      document.documentElement.style.setProperty('--ring', hslVal);
+    } catch (e) {
+      console.error("Error applying dynamic theme color:", e);
+    }
+  }, [systemConfig]);
 
   const [stats, setStats] = useState({
     totalRevenue: 0,
@@ -877,52 +985,77 @@ export default function App() {
                   <span>چوونا ژوورێ</span>
                 )}
               </Button>
-
-              {/* Elegant Divider for Google */}
-              <div className="relative my-4 pt-2">
-                <div className="absolute inset-0 flex items-center pt-2">
-                  <div className="w-full border-t border-slate-200 dark:border-slate-800/80" />
-                </div>
-                <div className="relative flex justify-center text-xs uppercase pt-2">
-                  <span className="bg-white dark:bg-slate-900 px-3 text-[10px] font-black text-slate-400 dark:text-slate-500">
-                    یان چوونا ژوورێ برێکا
-                  </span>
-                </div>
-              </div>
-
-              {/* Google login Button */}
-              <Button 
-                type="button"
-                variant="outline"
-                onClick={handleGoogleLogin}
-                disabled={isLoggingIn}
-                className="w-full h-11 font-black bg-white hover:bg-slate-50/80 dark:bg-slate-900/80 dark:hover:bg-slate-800/90 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 rounded-xl transition-all text-xs flex items-center justify-center gap-2 cursor-pointer shadow-sm"
-              >
-                <svg className="h-4.5 w-4.5 shrink-0" viewBox="0 0 24 24">
-                  <path
-                    fill="#4285F4"
-                    d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                  />
-                  <path
-                    fill="#34A853"
-                    d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                  />
-                  <path
-                    fill="#FBBC05"
-                    d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
-                  />
-                  <path
-                    fill="#EA4335"
-                    d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
-                  />
-                </svg>
-                <span>چوونا ژوورێ برێکا Google</span>
-              </Button>
             </form>
 
 
           </motion.div>
         </div>
+      </div>
+    );
+  }
+
+  const isAdminUser = userProfile?.role === 'admin' || userProfile?.email?.toLowerCase() === 'labzakho7@gmail.com';
+
+  if (user && isOutsideWorkingHours && !isAdminUser) {
+    return (
+      <div className="flex min-h-screen w-full bg-slate-950 text-white font-sans items-center justify-center p-6 relative overflow-hidden" dir="rtl">
+        {/* Abstract background blobs */}
+        <div className="absolute inset-0 bg-[radial-gradient(rgba(255,255,255,0.015)_1px,transparent_1px)] [background-size:24px_24px] opacity-40 z-0" />
+        <div className="absolute top-1/4 left-1/4 w-[500px] h-[500px] bg-rose-500/5 rounded-full blur-[120px] pointer-events-none" />
+        <div className="absolute bottom-1/4 right-1/4 w-[500px] h-[500px] bg-primary/5 rounded-full blur-[120px] pointer-events-none" />
+
+        <motion.div 
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+          className="max-w-md w-full bg-slate-900/80 border border-slate-800/80 backdrop-blur-md rounded-3xl p-8 text-center space-y-6 shadow-[0_24px_50px_rgba(0,0,0,0.4)] z-10"
+        >
+          {/* Animated Lock Emblem */}
+          <div className="relative h-20 w-20 bg-rose-500/10 text-rose-500 flex items-center justify-center rounded-2xl mx-auto border border-rose-500/20 group">
+            <div className="absolute inset-0 bg-rose-500/5 rounded-2xl animate-ping opacity-45" />
+            <Lock className="h-10 w-10 animate-pulse" />
+          </div>
+
+          <div className="space-y-2">
+            <h2 className="text-xl font-black text-rose-400">دەوام ب داوی هات ل سیستەمی</h2>
+            <p className="text-sm text-slate-300 font-bold leading-relaxed">
+              سیستەم ب شێوەیەکێ کاتی ڕاوەستیایە ژ دەرڤەی دەمژمێرێن فەرمی یێن کارکرنێ.
+            </p>
+          </div>
+
+          {/* Time Card */}
+          <div className="bg-slate-950/60 border border-slate-800 p-4.5 rounded-2xl space-y-3 text-right">
+            <div className="flex justify-between items-center text-xs text-slate-400 border-b border-slate-800 pb-2">
+              <span className="font-bold">دەمژمێرێن کارکرنێ</span>
+              <div className="flex items-center gap-1.5 font-bold text-slate-200">
+                <Clock className="h-3.5 w-3.5 text-primary" />
+                <span>{systemConfig?.workingHoursStart || '08:00'} - {systemConfig?.workingHoursEnd || '14:30'}</span>
+              </div>
+            </div>
+            
+            <div className="flex justify-between items-center text-xs text-slate-400 pt-1">
+              <span className="font-bold">کاتی نها یێ ئامێری</span>
+              <span className="font-mono font-bold text-rose-400 bg-rose-500/10 px-2.5 py-0.5 rounded-full text-[11px]" dir="ltr">
+                {new Date().toLocaleTimeString('ku', { hour: '2-digit', minute: '2-digit', hour12: false })}
+              </span>
+            </div>
+          </div>
+
+          <p className="text-[11px] text-slate-400 leading-normal font-medium">
+            تکایە د دەمێن دەواما فەرمی دا سەردانا سیستەمی بکەن. ئەگەر کارەکێ پێویست هەبیت، رێڤەبەر یان سەرپەرشتیارێن گشتی دشێن دەرباز ببن.
+          </p>
+
+          <div className="grid grid-cols-1 gap-3 pt-2">
+            <Button 
+              onClick={logout}
+              variant="outline" 
+              className="w-full h-10 border-slate-800 hover:bg-slate-800 hover:text-white rounded-xl font-black text-xs text-slate-300 cursor-pointer flex items-center justify-center gap-2"
+            >
+              <LogOut className="h-4 w-4 shrink-0" />
+              <span>دەرکەفتن ژ سیستەمی (Logout)</span>
+            </Button>
+          </div>
+        </motion.div>
       </div>
     );
   }
@@ -950,10 +1083,10 @@ export default function App() {
             animate={{ width: 256, opacity: 1 }}
             exit={{ width: 0, opacity: 0 }}
             transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
-            className="border-l border-slate-100 dark:border-slate-800/80 flex flex-col h-full bg-white dark:bg-slate-900 z-45 shadow-[4px_0_24px_rgba(0,0,0,0.02)] transition-colors duration-300 overflow-hidden shrink-0 fixed lg:relative right-0 top-0 bottom-0 lg:right-auto lg:top-auto lg:bottom-auto font-sans"
+            className="border-l border-slate-100 dark:border-slate-800/60 flex flex-col h-full bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 z-45 shadow-[4px_0_24px_rgba(0,0,0,0.02)] transition-colors duration-300 overflow-hidden shrink-0 fixed lg:relative right-0 top-0 bottom-0 lg:right-auto lg:top-auto lg:bottom-auto font-sans"
           >
               {/* Rigid wrapper to prevent content squishing/wrapping during open & close animation */}
-              <div className="w-64 flex flex-col h-full shrink-0 overflow-hidden select-none">
+              <div className="w-64 flex flex-col h-full shrink-0 overflow-hidden select-none bg-white dark:bg-slate-900">
                 <div className="py-3 px-4 border-b border-slate-100 dark:border-slate-800/60 bg-gradient-to-b from-slate-50/80 to-transparent dark:from-slate-950/40 dark:to-transparent flex items-center justify-between lg:justify-center">
                   <div 
                     className="flex-1 flex items-center justify-center py-1 cursor-pointer block transition-opacity duration-200 hover:opacity-90" 
@@ -961,7 +1094,7 @@ export default function App() {
                   >
                     <img 
                       src="/images/Dash26.png" 
-                      className="h-10 w-auto max-w-full object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,0.06)] dark:drop-shadow-[0_2px_8px_rgba(255,255,255,0.05)] transition-all duration-300 hover:scale-[1.03]" 
+                      className="h-10 w-auto max-w-full object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,0.02)] transition-all duration-300 hover:scale-[1.03]" 
                       alt="رێڤەبەریا تاقیگەها بیناسازی زاخۆ" 
                       referrerPolicy="no-referrer" 
                       onError={(e) => {
@@ -979,14 +1112,14 @@ export default function App() {
                   <Button 
                     variant="ghost" 
                     size="icon" 
-                    className="h-9 w-9 text-slate-450 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl cursor-pointer lg:hidden"
+                    className="h-9 w-9 text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50 rounded-xl cursor-pointer lg:hidden"
                     onClick={() => setSidebarOpen(false)}
                   >
-                    <X className="h-4 w-4" />
+                    <X className="h-4 w-4 text-slate-500 dark:text-slate-400" />
                   </Button>
                 </div>
 
-                <div className="flex-1 overflow-y-auto px-5 space-y-1 py-3 custom-scrollbar bg-slate-50/30 dark:bg-transparent">
+                <div className="flex-1 overflow-y-auto px-5 space-y-1 py-3 custom-scrollbar bg-transparent">
                   {userProfile?.role === 'company' ? (
                     <div className="space-y-1 mb-2 px-1">
                       <button 
@@ -994,19 +1127,19 @@ export default function App() {
                         className={cn(
                           "flex w-full items-center gap-3 px-4 h-[45px] rounded-xl transition-all duration-200 group relative cursor-pointer",
                           activeTab === 'company_portal' 
-                            ? "bg-gradient-to-l from-primary via-primary to-blue-600 text-white font-black shadow-md shadow-primary/10 scale-[1.01]" 
-                            : "text-slate-700 dark:text-slate-300 hover:bg-slate-100/60 dark:hover:bg-slate-800/40 hover:text-primary dark:hover:text-blue-400"
+                            ? "bg-primary/10 text-primary font-black shadow-3xs scale-[1.01]" 
+                            : "text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/40 hover:text-slate-900 dark:hover:text-slate-100"
                         )}
                       >
                         {activeTab === 'company_portal' && (
                           <motion.div 
                             layoutId="active-nav-indicator"
-                            className="absolute right-0 top-2 bottom-2 w-1.5 bg-white rounded-l-full"
+                            className="absolute right-0 top-2 bottom-2 w-1.5 bg-primary rounded-l-full"
                           />
                         )}
                         <div className={cn(
                           "flex items-center justify-center transition-colors shrink-0",
-                          activeTab === 'company_portal' ? "text-white scale-105" : "text-slate-400 dark:text-slate-500 group-hover:text-primary"
+                          activeTab === 'company_portal' ? "text-primary scale-105" : "text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-300"
                         )}>
                           <Building2 className="h-[18px] w-[18px] stroke-[1.8]" />
                         </div>
@@ -1096,19 +1229,19 @@ export default function App() {
                             className={cn(
                               "w-full px-3.5 py-2.5 flex items-center justify-between group rounded-xl transition-all duration-200 cursor-pointer mb-1.5",
                               isExpanded 
-                                ? "bg-slate-100/50 dark:bg-slate-800/25 text-foreground" 
-                                : "text-[#475569] dark:text-[#cbd5e1] hover:text-[#0f172a] dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800/10"
+                                ? "bg-slate-50 dark:bg-slate-800/40 text-slate-800 dark:text-slate-100 font-extrabold" 
+                                : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 hover:bg-slate-50/50 dark:hover:bg-slate-800/20"
                             )}
                           >
-                            <p className="text-[12.5px] font-black tracking-wider text-[#334155] dark:text-[#f1f5f9] uppercase flex items-center gap-2 select-none font-sans">
+                            <p className="text-[12.5px] font-black tracking-wider text-slate-600 dark:text-slate-400 uppercase flex items-center gap-2 select-none font-sans">
                               <span className={cn(
                                 "h-1.5 w-1.5 rounded-full transition-all duration-350", 
-                                isExpanded ? "bg-primary scale-125 animate-pulse" : "bg-slate-350 dark:bg-slate-650"
+                                isExpanded ? "bg-primary scale-125 animate-pulse" : "bg-slate-400 dark:bg-slate-600"
                               )} />
                               {category.title}
                             </p>
                             <ChevronDown className={cn(
-                              "h-4 w-4 text-slate-400 group-hover:text-primary transition-transform duration-300",
+                              "h-4 w-4 text-slate-400 group-hover:text-slate-600 dark:group-hover:text-slate-300 transition-transform duration-300",
                               isExpanded ? "rotate-0 text-primary" : "-rotate-90"
                             )} />
                           </button>
@@ -1133,19 +1266,19 @@ export default function App() {
                                         className={cn(
                                           "flex w-full items-center gap-3 px-4 h-[45px] rounded-xl transition-all duration-200 group relative cursor-pointer",
                                           activeTab === item.id 
-                                            ? "bg-gradient-to-l from-primary via-primary to-blue-600 text-white font-black shadow-md shadow-primary/10 scale-[1.01]" 
-                                            : "text-slate-700 dark:text-slate-300 hover:bg-slate-100/60 dark:hover:bg-slate-800/40 hover:text-primary dark:hover:text-blue-400"
+                                            ? "bg-primary/10 text-primary font-black shadow-3xs scale-[1.01]" 
+                                            : "text-slate-650 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800/50 hover:text-slate-900 dark:hover:text-slate-100"
                                         )}
                                       >
                                         {activeTab === item.id && (
                                           <motion.div 
                                             layoutId="active-nav-indicator"
-                                            className="absolute right-0 top-2 bottom-2 w-1.5 bg-white rounded-l-full"
+                                            className="absolute right-0 top-2 bottom-2 w-1.5 bg-primary rounded-l-full"
                                           />
                                         )}
                                         <div className={cn(
                                           "flex items-center justify-center transition-colors shrink-0",
-                                          activeTab === item.id ? "text-white scale-105" : "text-slate-400 dark:text-slate-500 group-hover:text-primary"
+                                          activeTab === item.id ? "text-primary scale-105" : "text-slate-450 dark:text-slate-500 group-hover:text-slate-700 dark:group-hover:text-slate-300"
                                         )}>
                                           {React.cloneElement(item.icon as React.ReactElement, { 
                                             className: cn(
@@ -1159,8 +1292,8 @@ export default function App() {
                                           <span className={cn(
                                             "flex h-5 min-w-[20px] items-center justify-center rounded-md px-1.5 text-[10px] font-black tabular-nums border",
                                             activeTab === item.id 
-                                              ? "bg-white/10 text-white border-white/20" 
-                                              : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400 border-slate-200/40 dark:border-slate-700/40"
+                                              ? "bg-primary/15 text-primary border-primary/20" 
+                                              : "bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-800"
                                           )}>
                                             {item.count}
                                           </span>
@@ -1239,24 +1372,19 @@ export default function App() {
               <span className="text-[10px] font-black text-primary tracking-wide">Zakho Main</span>
             </div>
 
+            {isOutsideWorkingHours && (
+              <div className="flex items-center gap-2 px-3 py-1.5 bg-amber-500/10 rounded-full border border-amber-500/20 text-amber-500">
+                <Clock className="h-3.5 w-3.5 shrink-0 animate-pulse" />
+                <span className="text-[10px] font-black tracking-wide">ژ دەرڤەی دەوامێ (Bypass)</span>
+              </div>
+            )}
+
             <div className="flex items-center gap-3.5">
               {/* Search magnifier trigger */}
               <Search className="h-4.5 w-4.5 text-slate-400 hover:text-primary cursor-pointer transition-colors" />
 
               {/* Theme toggler crescent */}
               <ThemeToggle />
-
-              {/* Pulse graph emblem */}
-              <svg className="h-4.5 w-4.5 text-slate-400 hover:text-primary cursor-pointer transition-colors" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
-              </svg>
-
-              {/* Question circular help icon */}
-              <svg className="h-4.5 w-4.5 text-slate-400 hover:text-primary cursor-pointer transition-colors" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="12" r="10"/>
-                <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
-                <line x1="12" y1="17" x2="12.01" y2="17"/>
-              </svg>
 
               {/* Split separator line before Bell/Notifications */}
               <div className="h-5 w-px bg-slate-100 dark:bg-slate-800/80 mx-0.5" />

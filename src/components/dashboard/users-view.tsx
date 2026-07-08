@@ -29,7 +29,9 @@ import {
   Upload,
   Camera,
   Mail,
-  Building2
+  Building2,
+  LayoutGrid,
+  List
 } from 'lucide-react';
 import { 
   DropdownMenu, 
@@ -80,7 +82,7 @@ const STATIC_SECTIONS = [
   { id: 'supervisors', label: 'سەرپەرشتیار' },
   { id: 'departments', label: 'بەشێن تاقیگەهێ' },
   { id: 'tests', label: 'تێست' },
-  { id: 'workers', label: 'خەبات' },
+  { id: 'workers', label: 'مێکسەر (خەلاتە)' },
   { id: 'results', label: 'ئەنجام' },
   { id: 'users', label: 'بکارهێنەر' },
   { id: 'activity', label: 'چالاکی' },
@@ -146,6 +148,7 @@ export function UsersView({ currentUserProfile }: { currentUserProfile: UserProf
   const [currentPage, setCurrentPage] = useState(1);
   const [activeFormTab, setActiveFormTab] = useState<'general' | 'sections' | 'branches'>('general');
   const [activeTab, setActiveTab] = useState<'system' | 'company'>('system');
+  const [viewMode, setViewMode] = useState<'grid' | 'table'>('table');
   const itemsPerPage = 10;
 
   const permissions = getPermissions(currentUserProfile?.role, 'users', currentUserProfile?.permissions, currentUserProfile?.allowedBranches);
@@ -415,112 +418,126 @@ export function UsersView({ currentUserProfile }: { currentUserProfile: UserProf
   const paginatedUsers = filteredUsers.slice((currentPage - 1) * itemsPerPage, currentPage * itemsPerPage);
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-hidden p-2.5 lg:p-4 bg-[#f8fafc] dark:bg-slate-950 text-slate-800 transition-colors duration-300" dir="rtl">
+    <div className="flex-1 flex flex-col h-full overflow-hidden p-3.5 lg:p-6 bg-[#f8fafc] dark:bg-slate-950 text-slate-800 transition-colors duration-300 animate-in fade-in duration-300" dir="rtl">
       
-      {/* SECTION 1: Kurdish Header breadcrumbs & Controls matching the style guidelines */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-100/50 dark:border-slate-900 pb-2 mb-2.5 shrink-0">
-        <div className="space-y-1.5 text-right flex-1">
-          <h2 className="text-2xl font-black text-slate-900 dark:text-slate-100 tracking-tight flex items-center gap-2.5">
-            <Users className="h-6.5 w-6.5 text-primary shrink-0" />
+      {/* SECTION 1: Clean page header card */}
+      <div className="bg-white dark:bg-slate-900 border border-slate-200/50 dark:border-slate-800/80 rounded-2xl p-5 flex flex-col xl:flex-row xl:items-center justify-between gap-5 mb-5 shrink-0" dir="rtl">
+        <div className="space-y-1 text-right flex-1">
+          <h2 className="text-xl font-black text-slate-900 dark:text-slate-50 tracking-tight flex items-center gap-2">
+            <Users className="h-5 w-5 text-primary shrink-0" />
             <span>رێڤەبەرییا بکارهێنەران</span>
           </h2>
-          <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wide">
+          <div className="flex items-center gap-1.5 text-[11px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
             <span>سەرەکی</span>
-            <span className="opacity-40">/</span>
-            <span>رێکخستن</span>
-            <span className="opacity-40">/</span>
+            <span className="opacity-40 font-normal">/</span>
+            <span>ڕێکخستن</span>
+            <span className="opacity-40 font-normal">/</span>
             <span className="text-primary font-black">بکارهێنەر</span>
           </div>
         </div>
 
         {/* Controls */}
-        <div className="flex items-center gap-3.5 flex-wrap">
+        <div className="flex items-center gap-3 flex-wrap">
           {/* Custom Search Box */}
-          <div className="relative group w-[280px]">
-            <Search className="absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 dark:text-slate-500 group-focus-within:text-primary transition-all pointer-events-none" />
+          <div className="relative group w-full sm:w-[240px]">
+            <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 dark:text-slate-500 pointer-events-none" />
             <Input
-              placeholder="گەڕیان ب ناڤ، ئیمەیڵ..."
+              placeholder="گەڕیان..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="h-11 pr-10 pl-4 w-full rounded-xl bg-white dark:bg-slate-900 border border-slate-200/60 dark:border-slate-800 text-[13px] font-bold text-right shadow-[0_1px_3px_rgba(0,0,0,0.02)] focus:border-primary/40 focus:ring-4 focus:ring-primary/10 transition-all outline-none"
+              className="h-10 pr-9 pl-4 w-full rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/80 text-[13px] font-bold text-right shadow-[0_1px_3px_rgba(0,0,0,0.02)] focus:border-primary/40 focus:ring-4 focus:ring-primary/10 transition-all outline-none"
               dir="rtl"
             />
+          </div>
+
+          {/* View Mode Toggle */}
+          <div className="flex items-center gap-1 bg-slate-50 dark:bg-slate-950 p-1 rounded-xl border border-slate-200/40 dark:border-slate-800/40 shrink-0">
+            <button
+              onClick={() => setViewMode('grid')}
+              className={cn(
+                "p-1.5 rounded-lg transition-all duration-200 cursor-pointer flex items-center justify-center h-8 w-8",
+                viewMode === 'grid'
+                  ? "bg-white dark:bg-slate-900 text-primary shadow-xs border border-slate-200/10"
+                  : "text-slate-400 hover:text-slate-600 dark:text-slate-500"
+              )}
+              title="تەماشاکرنا ب شێوازێ کارت"
+            >
+              <LayoutGrid className="h-4 w-4" />
+            </button>
+            <button
+              onClick={() => setViewMode('table')}
+              className={cn(
+                "p-1.5 rounded-lg transition-all duration-200 cursor-pointer flex items-center justify-center h-8 w-8",
+                viewMode === 'table'
+                  ? "bg-white dark:bg-slate-900 text-primary shadow-xs border border-slate-200/10"
+                  : "text-slate-400 hover:text-slate-600 dark:text-slate-500"
+              )}
+              title="تەماشاکرنا ب شێوازێ خشتە"
+            >
+              <List className="h-4 w-4" />
+            </button>
           </div>
 
           {isAdmin && (
             <Button 
               onClick={handleOpenAdd}
-              className="h-11 rounded-xl px-5.5 font-black text-[12px] gap-2 bg-primary hover:bg-primary/95 text-white shadow-md shadow-primary/15 hover:scale-[1.02] active:scale-95 transition-all cursor-pointer"
+              className="h-10 w-full sm:w-auto rounded-xl px-4 font-black text-[11px] gap-1.5 bg-primary hover:bg-primary/95 text-white shadow-xs hover:scale-[1.01] active:scale-95 transition-all cursor-pointer"
             >
-              <UserPlus className="h-4.5 w-4.5 stroke-[2.5px]" />
+              <UserPlus className="h-4 w-4" />
               زێدەکرنا بکارهێنەری
             </Button>
           )}
         </div>
       </div>
 
-      {/* SECTION 2: Metric Overview Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mb-2.5 shrink-0">
+      {/* SECTION 2: Clean and Simple Metric Cards Area */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-5 shrink-0">
         {[
-          { label: 'کۆما بکارهێنەران', value: totalUsersCount, sub: 'بکارهێنەر', icon: Users, color: 'sky', bg: 'bg-sky-500/10 dark:bg-sky-500/20', text: 'text-sky-600 dark:text-sky-400', glow: 'shadow-sky-500/5' },
-          { label: 'رێڤەبەرێن سیستەمی (Admin)', value: adminCount, sub: 'رێڤەبەرێ سیستەمی', icon: Shield, color: 'rose', bg: 'bg-rose-500/10 dark:bg-rose-500/20', text: 'text-rose-600 dark:text-rose-450', glow: 'shadow-rose-500/5' },
-          { label: 'سەرپەرشتیاران', value: supervisorCount, sub: 'سەرپەرشتیار', icon: ShieldCheck, color: 'indigo', bg: 'bg-indigo-500/10 dark:bg-indigo-500/20', text: 'text-indigo-600 dark:text-indigo-400', glow: 'shadow-indigo-500/5' },
-          { label: 'بکارهێنەرێن کۆمپانیا', value: companyUserCount, sub: 'کۆمپانیا', icon: Building2, color: 'emerald', bg: 'bg-emerald-500/10 dark:bg-emerald-500/20', text: 'text-emerald-600 dark:text-emerald-400', glow: 'shadow-emerald-500/5' },
+          { label: 'کۆما بکارهێنەران', value: totalUsersCount, sub: 'بکارهێنەر', icon: Users, bg: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400' },
+          { label: 'رێڤەبەرێن سیستەمی', value: adminCount, sub: 'رێڤەبەر', icon: Shield, bg: 'bg-rose-500/10 text-rose-600 dark:text-rose-400' },
+          { label: 'سەرپەرشتیاران', value: supervisorCount, sub: 'سەرپەرشتیار', icon: ShieldCheck, bg: 'bg-amber-500/10 text-amber-600 dark:text-amber-400' },
+          { label: 'بکارهێنەرێن کۆمپانیا', value: companyUserCount, sub: 'کۆمپانیا', icon: Building2, bg: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' },
         ].map((item, idx) => (
           <div
             key={idx}
-            className={cn(
-              "relative bg-white dark:bg-slate-900 border border-slate-200/50 dark:border-slate-800/80 rounded-2xl p-2.5 py-2 flex items-center gap-3 transition-all duration-300 overflow-hidden min-h-[64px] h-auto hover:-translate-y-1 hover:shadow-[0_8px_30px_rgb(0,0,0,0.04)]",
-              item.glow
-            )}
+            className="bg-white dark:bg-slate-900 border border-slate-200/50 dark:border-slate-800/80 rounded-2xl p-4 flex items-center justify-between transition-all duration-200 shadow-xs hover:shadow-sm"
           >
-            <div className={cn("absolute bottom-0 left-0 right-0 h-1", 
-              item.color === 'emerald' ? "bg-emerald-500" :
-              item.color === 'sky' ? "bg-sky-500" :
-              item.color === 'rose' ? "bg-rose-500" : "bg-indigo-500"
-            )} />
-
-            <div className={cn(
-              "h-9 w-9 rounded-xl flex items-center justify-center transition-all duration-300 shrink-0",
-              item.bg,
-              item.text
-            )}>
-              <item.icon className="h-4.5 w-4.5" />
-            </div>
-            
-            <div className="space-y-1 min-w-0 text-right flex-1">
-              <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 block leading-none">{item.label}</span>
-              <div className="flex items-baseline justify-start gap-1">
-                <span className="text-base font-black text-slate-800 dark:text-slate-100 tracking-tight leading-none truncate">{item.value}</span>
-                <span className="text-[9px] font-bold text-slate-400 dark:text-slate-500 leading-none">{item.sub}</span>
+            <div className="space-y-1.5 text-right">
+              <span className="text-[11px] font-bold text-slate-400 dark:text-slate-500 block leading-none">{item.label}</span>
+              <div className="flex items-baseline gap-1.5">
+                <span className="text-xl font-black text-slate-900 dark:text-slate-100 tracking-tight leading-none font-sans">{item.value}</span>
+                <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 leading-none">{item.sub}</span>
               </div>
+            </div>
+            <div className={cn("h-10 w-10 rounded-xl flex items-center justify-center shrink-0 shadow-xs", item.bg)}>
+              <item.icon className="h-4.5 w-4.5" />
             </div>
           </div>
         ))}
       </div>
 
-      {/* Main Data Table Area - Updated for better space utilization */}
-      <div className="flex-1 bg-white dark:bg-slate-900 border border-slate-200/50 dark:border-slate-800/80 rounded-2xl flex flex-col shadow-sm overflow-hidden transition-colors duration-300">
+      {/* Main Data Area - Updated for beautiful space utilization and modern list view */}
+      <div className="flex-1 bg-white dark:bg-slate-900 border border-slate-200/50 dark:border-slate-800/80 rounded-2xl flex flex-col shadow-xs overflow-hidden transition-colors duration-300">
         
         {/* Custom Tab Switcher */}
-        <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800/60 bg-slate-50/50 dark:bg-slate-900/50 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-800/60 p-1 rounded-xl border border-slate-200/50 dark:border-slate-800/40">
+        <div className="px-6 py-4 border-b border-slate-100 dark:border-slate-800/60 bg-slate-50/50 dark:bg-slate-900/50 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shrink-0">
+          <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-850 p-1 rounded-xl border border-slate-200/50 dark:border-slate-800/40">
             <button
               onClick={() => { setActiveTab('system'); setCurrentPage(1); }}
               className={cn(
-                "px-5 py-2 rounded-lg text-[11px] font-black transition-all flex items-center gap-2 cursor-pointer",
+                "px-5 py-2.5 rounded-lg text-[11px] font-black transition-all flex items-center gap-2 cursor-pointer select-none",
                 activeTab === 'system'
                   ? "bg-white dark:bg-slate-900 text-primary shadow-xs border border-slate-200/20"
                   : "text-muted-foreground/75 hover:text-foreground hover:bg-slate-200/30"
               )}
             >
               <Users className="h-3.5 w-3.5" />
-              <span>بکارهێنەرێن سیستەمی</span>
+              <span>بkارهێنەرێن سیستەمی</span>
             </button>
             <button
               onClick={() => { setActiveTab('company'); setCurrentPage(1); }}
               className={cn(
-                "px-5 py-2 rounded-lg text-[11px] font-black transition-all flex items-center gap-2 cursor-pointer",
+                "px-5 py-2.5 rounded-lg text-[11px] font-black transition-all flex items-center gap-2 cursor-pointer select-none",
                 activeTab === 'company'
                   ? "bg-white dark:bg-slate-900 text-primary shadow-xs border border-slate-200/20"
                   : "text-muted-foreground/75 hover:text-foreground hover:bg-slate-200/30"
@@ -532,191 +549,388 @@ export function UsersView({ currentUserProfile }: { currentUserProfile: UserProf
           </div>
           
           <div className="text-right">
-            <h3 className="text-sm font-black text-slate-800 dark:text-slate-100">
+            <h3 className="text-sm font-black text-slate-850 dark:text-slate-100">
               {activeTab === 'system' ? 'لیستا بکارهێنەرێن تاقیگەهێ' : 'لیستا کۆمپانیێن مێوان'}
             </h3>
-            <p className="text-[10px] text-muted-foreground font-bold mt-0.5">
+            <p className="text-[10px] text-muted-foreground/80 font-bold mt-0.5">
               {activeTab === 'system' ? 'رێڤەبەر، سەرپەرشتیار و کارمەندێن تاقیگەهێ' : 'کۆمپانیا و بریکارێن هاتییە تۆمارکرن ل سەر سیستەمی'}
             </p>
           </div>
         </div>
 
         <div className="flex-1 overflow-auto no-scrollbar">
-          <Table>
-            <TableHeader className="bg-muted/30 sticky top-0 z-10 backdrop-blur-xl border-b border-border/40">
-              <TableRow className="border-none hover:bg-transparent">
-                <TableHead className="text-right text-[10px] font-black uppercase tracking-[0.1em] h-12 pr-6 w-12 text-muted-foreground/40">#</TableHead>
-                <TableHead className="text-right text-[10px] font-black uppercase tracking-[0.1em] h-12 text-muted-foreground/40">بکارهێنەر</TableHead>
-                <TableHead className="text-right text-[10px] font-black uppercase tracking-[0.1em] h-12 text-muted-foreground/40">ناسنامە</TableHead>
-                <TableHead className="text-center text-[10px] font-black uppercase tracking-[0.1em] h-12 text-muted-foreground/40">پلە</TableHead>
-                {activeTab === 'system' ? (
-                  <TableHead className="text-right text-[10px] font-black uppercase tracking-[0.1em] h-12 text-muted-foreground/40">
-                    دەستهەلاتێن بەشان
-                  </TableHead>
-                ) : (
-                  <>
-                    <TableHead className="text-right text-[10px] font-black uppercase tracking-[0.1em] h-12 text-muted-foreground/40">
-                      ناڤێ کۆمپانیێ
-                    </TableHead>
-                    <TableHead className="text-right text-[10px] font-black uppercase tracking-[0.1em] h-12 text-muted-foreground/40">
-                      ڕەوشا ئەکاونتی
-                    </TableHead>
-                  </>
-                )}
-                <TableHead className="text-center text-[10px] font-black uppercase tracking-[0.1em] h-12 text-muted-foreground/40">مێژوو</TableHead>
-                {isAdmin && <TableHead className="text-center text-[10px] font-black h-12 pl-6 w-12"></TableHead>}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {loading ? (
-                Array.from({ length: 8 }).map((_, i) => (
-                  <TableRow key={`skeleton-${i}`} className="animate-pulse border-border/10">
-                    {Array.from({ length: activeTab === 'system' ? (isAdmin ? 7 : 6) : (isAdmin ? 8 : 7) }).map((_, j) => (
-                      <TableCell key={j} className="h-14"><div className="h-2 w-16 bg-muted rounded-full"></div></TableCell>
-                    ))}
-                  </TableRow>
-                ))
-              ) : filteredUsers.length === 0 ? (
-                <TableRow>
-                  <TableCell colSpan={activeTab === 'system' ? (isAdmin ? 7 : 6) : (isAdmin ? 8 : 7)} className="h-64 text-center">
-                    <div className="flex flex-col items-center gap-3 opacity-20 italic">
-                      <Users className="h-10 w-10 text-muted-foreground" />
-                      <p className="text-[10px] font-bold uppercase tracking-wider">داتا نەهاتە دیتن</p>
+          {viewMode === 'grid' ? (
+            /* ==================== MODERN GRID VIEW ==================== */
+            loading ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 p-6">
+                {Array.from({ length: 6 }).map((_, i) => (
+                  <div key={`grid-skeleton-${i}`} className="bg-slate-50/50 dark:bg-slate-900/50 border border-slate-100 dark:border-slate-800/40 rounded-2xl p-5 space-y-4 animate-pulse">
+                    <div className="flex items-center gap-3">
+                      <div className="h-12 w-12 rounded-xl bg-muted shrink-0" />
+                      <div className="space-y-2 flex-1">
+                        <div className="h-3 w-1/2 bg-muted rounded" />
+                        <div className="h-2 w-1/3 bg-muted rounded" />
+                      </div>
                     </div>
-                  </TableCell>
-                </TableRow>
-              ) : (
-                paginatedUsers.map((u, index) => {
-                  const serialNumber = (currentPage - 1) * itemsPerPage + index + 1;
+                    <div className="space-y-2 pt-2">
+                      <div className="h-2.5 w-full bg-muted rounded" />
+                      <div className="h-2.5 w-5/6 bg-muted rounded" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : filteredUsers.length === 0 ? (
+              <div className="h-72 flex flex-col items-center justify-center text-center p-6">
+                <div className="h-14 w-14 rounded-2xl bg-slate-50 dark:bg-slate-850 border border-slate-100 dark:border-slate-800/80 flex items-center justify-center text-slate-400 dark:text-slate-500 mb-3.5 shadow-sm">
+                  <Users className="h-6 w-6" />
+                </div>
+                <h4 className="text-sm font-black text-slate-700 dark:text-slate-300">چ داتا نەهاتنە دیتن</h4>
+                <p className="text-[10px] text-slate-400 dark:text-slate-500 font-bold mt-1 max-w-xs leading-relaxed">گەڕیانەکا دی بکە یان بکارهێنەرەکێ نوی تۆمار بکە.</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 p-6">
+                {paginatedUsers.map((u, idx) => {
+                  const isUserAdmin = u.role === 'admin';
+                  const isUserSupervisor = u.role === 'supervisor';
+                  const isUserCompany = u.role === 'company';
+                  
                   return (
-                    <TableRow 
-                      key={u.id} 
-                      className="hover:bg-primary/[0.02] transition-colors border-border/10 group cursor-pointer duration-250 hover:shadow-inner"
+                    <div
+                      key={u.id}
+                      className="group relative bg-white dark:bg-slate-900 border border-slate-200/50 dark:border-slate-800/80 rounded-2xl p-5 hover:shadow-sm transition-all duration-200 flex flex-col justify-between"
                     >
-                      <TableCell className="font-bold text-muted-foreground/20 text-[10px] pr-6 tabular-nums">
-                        {serialNumber.toString().padStart(4, '0')}
-                      </TableCell>
                       
-                      <TableCell className="h-12">
-                        <div className="flex items-center gap-3">
-                          <Avatar className="h-8 w-8 rounded-lg border border-border/20 shadow-sm shrink-0">
+                      {/* Dropdown controls (if Admin) */}
+                      {/* Direct Edit/Delete Buttons (if Admin) */}
+                      {isAdmin && (
+                        <div className="absolute left-3 top-3.5 z-10 flex items-center gap-1.5 opacity-40 group-hover:opacity-100 transition-opacity">
+                          <Button
+                            onClick={() => handleOpenEdit(u)}
+                            variant="ghost"
+                            size="icon"
+                            className="h-7 w-7 rounded-lg text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/20 dark:text-indigo-400 transition-all cursor-pointer border border-indigo-500/10 bg-slate-50/50 dark:bg-slate-900/50"
+                            title="دەستکاریکرن"
+                          >
+                            <Pencil className="h-3.5 w-3.5" />
+                          </Button>
+                          <Button
+                            onClick={() => { setSelectedUser(u); setIsDeleteDialogOpen(true); }}
+                            variant="ghost"
+                            size="icon"
+                            className="h-7 w-7 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/20 dark:text-rose-400 transition-all cursor-pointer border border-rose-500/10 bg-slate-50/50 dark:bg-slate-900/50"
+                            title="ژێبرن"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </Button>
+                        </div>
+                      )}
+
+                      {/* Main Card Header with Avatar & Title */}
+                      <div className="space-y-4">
+                        <div className="flex items-start gap-3.5">
+                          {/* Beautiful Avatar */}
+                          <Avatar className="h-12 w-12 rounded-xl border border-slate-100 dark:border-slate-800 shrink-0 shadow-sm">
                             <AvatarImage src={u.photoURL} alt={u.displayName} className="object-cover" />
-                            <AvatarFallback className="bg-primary/10 text-primary text-[10px] font-black uppercase">
+                            <AvatarFallback className="bg-primary/10 text-primary text-xs font-black uppercase rounded-xl">
                               {u.displayName?.substring(0, 2)}
                             </AvatarFallback>
                           </Avatar>
-                          <div className="flex flex-col text-right">
-                            <span className="font-bold text-foreground text-[13px] tracking-tight">{u.displayName}</span>
-                            <span className="text-[10px] font-medium text-primary/60 flex items-center gap-1.5 justify-end">
-                              <span>@{u.username || u.email?.split('@')[0]}</span>
-                              {u.email && !u.email.endsWith('@lab.local') && (
-                                <span className="text-[9.5px] opacity-75 font-normal ltr">({u.email})</span>
-                              )}
-                            </span>
+                          
+                          <div className="flex flex-col text-right min-w-0 pr-1">
+                            <span className="font-black text-slate-850 dark:text-slate-100 text-[14px] leading-tight truncate tracking-tight">{u.displayName}</span>
+                            <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 mt-1 truncate">@{u.username || u.email?.split('@')[0]}</span>
                           </div>
                         </div>
-                      </TableCell>
 
-                      <TableCell>
-                        <span className="text-[10px] font-bold font-mono text-muted-foreground/60 bg-muted/40 px-2.5 py-1 rounded-lg border border-border/10 tracking-wider">
-                          {u.uid.substring(0, 8).toUpperCase()}
-                        </span>
-                      </TableCell>
+                        {/* Badges / Status */}
+                        <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                          {/* Role Badge */}
+                          <span className={cn(
+                            "px-2.5 py-1 rounded-lg text-[9.5px] font-black border inline-flex items-center gap-1.5",
+                            isUserAdmin ? "bg-rose-50 dark:bg-rose-950/10 text-rose-600 border-rose-100 dark:border-rose-950/20" : 
+                            isUserSupervisor ? "bg-amber-50 dark:bg-amber-950/10 text-amber-600 border-amber-100 dark:border-amber-950/20" :
+                            u.role === 'editor' ? "bg-emerald-50 dark:bg-emerald-950/10 text-emerald-600 border-emerald-100 dark:border-emerald-950/20" : 
+                            u.role === 'manager' ? "bg-sky-50 dark:bg-sky-950/10 text-sky-600 border-sky-100 dark:border-sky-950/20" :
+                            isUserCompany ? "bg-indigo-50 dark:bg-indigo-950/10 text-indigo-600 border-indigo-100 dark:border-indigo-950/20" :
+                            "bg-slate-50 dark:bg-slate-900 text-slate-600 border-slate-100 dark:border-slate-800"
+                          )}>
+                            <div className={cn("h-1.5 w-1.5 rounded-full", 
+                              isUserAdmin ? "bg-rose-500" :
+                              isUserSupervisor ? "bg-amber-500" :
+                              isUserCompany ? "bg-indigo-500" : "bg-primary"
+                            )} />
+                            {u.role === 'admin' ? 'رێڤەبەرێ سیستەمی' : 
+                            u.role === 'supervisor' ? 'سەرپەرشتیار' : 
+                            u.role === 'editor' ? 'دەستکاریکەر' : 
+                            u.role === 'manager' ? 'رێڤەبەر ناڤباری' :
+                            u.role === 'company' ? 'کۆمپانیا' :
+                            u.role === 'viewer' ? 'تەماشاکەر' : 'بکارهێنەر'}
+                          </span>
 
-                      <TableCell className="text-center">
-                        <span className={cn(
-                          "px-2.5 py-0.5 rounded-full text-[9px] font-bold border inline-flex items-center justify-center h-5 min-w-[75px]",
-                          u.role === 'admin' ? "bg-rose-500/10 text-rose-600 border-rose-500/20" : 
-                          u.role === 'supervisor' ? "bg-indigo-500/10 text-indigo-600 border-indigo-500/20" :
-                          u.role === 'editor' ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20" : 
-                          u.role === 'manager' ? "bg-sky-500/10 text-sky-600 border-sky-500/20" :
-                          u.role === 'company' ? "bg-indigo-500/10 text-indigo-600 border-indigo-500/20 dark:bg-indigo-400/5 dark:text-indigo-350" :
-                          "bg-amber-500/10 text-amber-600 border-amber-500/20"
-                        )}>
-                          {u.role === 'admin' ? 'رێڤەبەرێ سیستەمی' : 
-                          u.role === 'supervisor' ? 'سەرپەرشتیار' : 
-                          u.role === 'editor' ? 'دەستکاریکەر' : 
-                          u.role === 'manager' ? 'رێڤەبەر ناڤباری' :
-                          u.role === 'company' ? 'کۆمپانیا' :
-                          u.role === 'viewer' ? 'تەماشاکەر' : 'بکارهێنەر'}
-                        </span>
-                      </TableCell>
-
-                      {activeTab === 'system' ? (
-                        <TableCell>
-                          <div className="flex gap-1.5 flex-wrap max-w-[280px]">
-                            {u.role === 'admin' ? (
-                              <span className="text-[9px] font-bold text-indigo-500/60 uppercase">Full Clearance</span>
-                            ) : (
-                              Object.entries(u.permissions || {}).filter(([_, p]: any) => p.view).slice(0, 10).map(([id, _]) => {
-                                const section = sections.find(s => s.id === id);
-                                return (
-                                  <span key={id} className="text-[9px] font-bold bg-muted/40 text-muted-foreground/65 px-2.5 py-0.5 rounded-md border border-border/10 truncate max-w-[125px]">
-                                    {section?.label || id}
-                                  </span>
-                                );
-                              })
-                            )}
-                            {u.role !== 'admin' && Object.keys(u.permissions || {}).filter(id => u.permissions?.[id]?.view).length > 10 && (
-                              <span className="text-[9px] font-bold text-muted-foreground/30 self-center">+{Object.keys(u.permissions || {}).filter(id => u.permissions?.[id]?.view).length - 10}</span>
-                            )}
-                          </div>
-                        </TableCell>
-                      ) : (
-                        <>
-                          <TableCell className="text-right">
-                            <span className="text-[12px] font-black text-primary bg-primary/10 px-3 py-1.5 rounded-lg border border-primary/25 font-sans">
-                              {u.companyName || 'دیار نەکری'}
-                            </span>
-                          </TableCell>
-                          <TableCell className="text-right">
+                          {/* Company status badge */}
+                          {isUserCompany && (
                             <span className={cn(
-                              "text-[10px] font-black px-2.5 py-1 rounded-full inline-flex items-center gap-1.5 border",
+                              "text-[9.5px] font-black px-2 py-1 rounded-lg border flex items-center gap-1.5",
                               u.companyStatus === 'active' 
-                                ? "bg-emerald-500/10 text-emerald-600 border border-emerald-500/20" 
-                                : "bg-rose-500/10 text-rose-600 border border-rose-500/20"
+                                ? "bg-emerald-50 dark:bg-emerald-950/10 text-emerald-600 border-emerald-100 dark:border-emerald-950/20" 
+                                : "bg-rose-50 dark:bg-rose-950/10 text-rose-600 border-rose-100 dark:border-rose-950/20"
                             )}>
                               <span className={cn("h-1.5 w-1.5 rounded-full", u.companyStatus === 'active' ? "bg-emerald-500 animate-pulse" : "bg-rose-500")} />
                               {u.companyStatus === 'active' ? 'چالاك' : 'نەچالاك'}
                             </span>
-                          </TableCell>
-                        </>
-                      )}
+                          )}
+                        </div>
 
-                      <TableCell className="text-center text-[10px] font-bold text-muted-foreground/40 tabular-nums">
-                         {u.createdAt?.toDate ? format(u.createdAt.toDate(), 'yyyy/MM/dd') : '---'}
-                      </TableCell>
+                        {/* Divider */}
+                        <div className="border-t border-slate-100 dark:border-slate-850/60 pt-3.5 space-y-2.5">
+                          {/* Email Address */}
+                          {u.email && !u.email.endsWith('@lab.local') && (
+                            <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400">
+                              <Mail className="h-3.5 w-3.5 opacity-60" />
+                              <span className="text-[11px] font-bold truncate ltr">{u.email}</span>
+                            </div>
+                          )}
 
-                      {isAdmin && (
-                        <TableCell className="pl-6 text-center">
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg hover:bg-muted transition-all">
-                                <MoreVertical className="h-4 w-4 text-muted-foreground/40" />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="start" className="rounded-xl border shadow-lg bg-card" dir="rtl">
-                              <DropdownMenuItem onClick={() => handleOpenEdit(u)} className="gap-2 p-2.5 text-[11px] font-bold cursor-pointer">
-                                < Pencil className="h-3.5 w-3.5 opacity-60" />
-                                <span>دەستکاریکرن</span>
-                              </DropdownMenuItem>
-                              <DropdownMenuItem onClick={() => { setSelectedUser(u); setIsDeleteDialogOpen(true); }} className="gap-2 p-2.5 text-[11px] font-bold text-rose-500 cursor-pointer">
-                                <Trash2 className="h-3.5 w-3.5 opacity-60" />
-                                <span>ژێبرن</span>
-                              </DropdownMenuItem>
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </TableCell>
-                      )}
-                    </TableRow>
+                          {/* Allowed Branches Summary */}
+                          {!isUserAdmin && u.allowedBranches && u.allowedBranches.length > 0 && (
+                            <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400">
+                              <AtSign className="h-3.5 w-3.5 opacity-60" />
+                              <span className="text-[10px] font-bold truncate">
+                                رێگەپێدری د {u.allowedBranches.length} لقی دا
+                              </span>
+                            </div>
+                          )}
+
+                          {/* Allowed Sections / Permissions Summary */}
+                          <div className="flex items-start gap-2 text-slate-500 dark:text-slate-400">
+                            <ShieldCheck className="h-3.5 w-3.5 opacity-60 mt-0.5" />
+                            <div className="flex-1">
+                              {isUserAdmin ? (
+                                <span className="text-[10px] font-black text-rose-500 bg-rose-500/5 border border-rose-500/10 px-2 py-0.5 rounded-md">دەستهەلاتا تەواو (Full Clearance)</span>
+                              ) : (
+                                <div className="flex gap-1 flex-wrap">
+                                  {Object.entries(u.permissions || {}).filter(([_, p]: any) => p.view).slice(0, 3).map(([id, _]) => {
+                                    const section = sections.find(s => s.id === id);
+                                    return (
+                                      <span key={id} className="text-[9.5px] font-bold bg-slate-50 dark:bg-slate-850 text-slate-500 dark:text-slate-400 px-2 py-0.5 rounded-md border border-slate-100 dark:border-slate-800/80 truncate max-w-[85px]">
+                                        {section?.label || id}
+                                      </span>
+                                    );
+                                  })}
+                                  {Object.keys(u.permissions || {}).filter(id => u.permissions?.[id]?.view).length > 3 && (
+                                    <span className="text-[9.5px] font-black bg-primary/5 text-primary px-2 py-0.5 rounded-md border border-primary/10">
+                                      +{Object.keys(u.permissions || {}).filter(id => u.permissions?.[id]?.view).length - 3} دی
+                                    </span>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* If guest company, show company name */}
+                          {isUserCompany && u.companyName && (
+                            <div className="flex items-center gap-2 text-primary">
+                              <Building2 className="h-3.5 w-3.5 opacity-65" />
+                              <span className="text-[11px] font-black">{u.companyName}</span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Card Footer with registration date */}
+                      <div className="border-t border-slate-50 dark:border-slate-850/40 mt-4 pt-3 flex items-center justify-between text-slate-400 dark:text-slate-500">
+                        <span className="text-[9.5px] font-bold">ناسنامە: {u.uid.substring(0, 8).toUpperCase()}</span>
+                        <span className="text-[9.5px] font-bold flex items-center gap-1 tabular-nums">
+                          <span>هاتییە تۆمارکرن:</span>
+                          <span>{u.createdAt?.toDate ? format(u.createdAt.toDate(), 'yyyy/MM/dd') : '---'}</span>
+                        </span>
+                      </div>
+                    </div>
                   );
-                })
-              )}
-            </TableBody>
-          </Table>
+                })}
+              </div>
+            )
+          ) : (
+            /* ==================== PREMIUM TABLE VIEW ==================== */
+            <Table dir="rtl">
+              <TableHeader className="bg-slate-50/50 dark:bg-slate-900/50 sticky top-0 z-10 backdrop-blur-xl border-b border-slate-100 dark:border-slate-800/80">
+                <TableRow className="border-none hover:bg-transparent">
+                  <TableHead className="text-right text-[10px] font-black uppercase tracking-[0.1em] h-12 pr-6 w-12 text-muted-foreground/50">#</TableHead>
+                  <TableHead className="text-right text-[10px] font-black uppercase tracking-[0.1em] h-12 text-muted-foreground/50">بکارهێنەر</TableHead>
+                  <TableHead className="text-right text-[10px] font-black uppercase tracking-[0.1em] h-12 text-muted-foreground/50">ناسنامە</TableHead>
+                  <TableHead className="text-center text-[10px] font-black uppercase tracking-[0.1em] h-12 text-muted-foreground/50">پلە</TableHead>
+                  {activeTab === 'system' ? (
+                    <TableHead className="text-right text-[10px] font-black uppercase tracking-[0.1em] h-12 text-muted-foreground/50">
+                      دەستهەلاتێن بەشان
+                    </TableHead>
+                  ) : (
+                    <>
+                      <TableHead className="text-right text-[10px] font-black uppercase tracking-[0.1em] h-12 text-muted-foreground/50">
+                        ناڤێ کۆمپانیێ
+                      </TableHead>
+                      <TableHead className="text-right text-[10px] font-black uppercase tracking-[0.1em] h-12 text-muted-foreground/50">
+                        ڕەوشا ئەکاونتی
+                      </TableHead>
+                    </>
+                  )}
+                  <TableHead className="text-center text-[10px] font-black uppercase tracking-[0.1em] h-12 text-muted-foreground/50">مێژوو</TableHead>
+                  {isAdmin && <TableHead className="text-center text-[10px] font-black h-12 pl-6 w-12"></TableHead>}
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {loading ? (
+                  Array.from({ length: 8 }).map((_, i) => (
+                    <TableRow key={`skeleton-${i}`} className="animate-pulse border-border/10">
+                      {Array.from({ length: activeTab === 'system' ? (isAdmin ? 7 : 6) : (isAdmin ? 8 : 7) }).map((_, j) => (
+                        <TableCell key={j} className="h-14"><div className="h-2 w-16 bg-muted rounded-full"></div></TableCell>
+                      ))}
+                    </TableRow>
+                  ))
+                ) : filteredUsers.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={activeTab === 'system' ? (isAdmin ? 7 : 6) : (isAdmin ? 8 : 7)} className="h-64 text-center">
+                      <div className="flex flex-col items-center gap-3 opacity-20 italic">
+                        <Users className="h-10 w-10 text-muted-foreground" />
+                        <p className="text-[10px] font-bold uppercase tracking-wider">داتا نەهاتە دیتن</p>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                ) : (
+                  paginatedUsers.map((u, index) => {
+                    const serialNumber = (currentPage - 1) * itemsPerPage + index + 1;
+                    return (
+                      <TableRow 
+                        key={u.id} 
+                        className="hover:bg-primary/[0.02] transition-colors border-border/10 group cursor-pointer duration-250 hover:shadow-inner"
+                      >
+                        <TableCell className="font-bold text-muted-foreground/20 text-[10px] pr-6 tabular-nums">
+                          {serialNumber.toString().padStart(4, '0')}
+                        </TableCell>
+                        
+                        <TableCell className="h-12">
+                          <div className="flex items-center gap-3">
+                            <Avatar className="h-8 w-8 rounded-lg border border-border/20 shadow-sm shrink-0">
+                              <AvatarImage src={u.photoURL} alt={u.displayName} className="object-cover" />
+                              <AvatarFallback className="bg-primary/10 text-primary text-[10px] font-black uppercase">
+                                {u.displayName?.substring(0, 2)}
+                              </AvatarFallback>
+                            </Avatar>
+                            <div className="flex flex-col text-right">
+                              <span className="font-bold text-foreground text-[13px] tracking-tight">{u.displayName}</span>
+                              <span className="text-[10px] font-medium text-primary/60 flex items-center gap-1.5 justify-end">
+                                <span>@{u.username || u.email?.split('@')[0]}</span>
+                                {u.email && !u.email.endsWith('@lab.local') && (
+                                  <span className="text-[9.5px] opacity-75 font-normal ltr">({u.email})</span>
+                                )}
+                              </span>
+                            </div>
+                          </div>
+                        </TableCell>
+
+                        <TableCell>
+                          <span className="text-[10px] font-bold font-mono text-muted-foreground/60 bg-muted/40 px-2.5 py-1 rounded-lg border border-border/10 tracking-wider">
+                            {u.uid.substring(0, 8).toUpperCase()}
+                          </span>
+                        </TableCell>
+
+                        <TableCell className="text-center">
+                          <span className={cn(
+                            "px-2.5 py-0.5 rounded-full text-[9px] font-bold border inline-flex items-center justify-center h-5 min-w-[75px]",
+                            u.role === 'admin' ? "bg-rose-500/10 text-rose-600 border-rose-500/20" : 
+                            u.role === 'supervisor' ? "bg-indigo-500/10 text-indigo-600 border-indigo-500/20" :
+                            u.role === 'editor' ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20" : 
+                            u.role === 'manager' ? "bg-sky-500/10 text-sky-600 border-sky-500/20" :
+                            u.role === 'company' ? "bg-indigo-500/10 text-indigo-600 border-indigo-500/20 dark:bg-indigo-400/5 dark:text-indigo-350" :
+                            "bg-amber-500/10 text-amber-600 border-amber-500/20"
+                          )}>
+                            {u.role === 'admin' ? 'رێڤەبەرێ سیستەمی' : 
+                            u.role === 'supervisor' ? 'سەرپەرشتیار' : 
+                            u.role === 'editor' ? 'دەستکاریکەر' : 
+                            u.role === 'manager' ? 'رێڤەبەر ناڤباری' :
+                            u.role === 'company' ? 'کۆمپانیا' :
+                            u.role === 'viewer' ? 'تەماشاکەر' : 'بکارهێنەر'}
+                          </span>
+                        </TableCell>
+
+                        {activeTab === 'system' ? (
+                          <TableCell>
+                            <div className="flex gap-1.5 flex-wrap max-w-[280px]">
+                              {u.role === 'admin' ? (
+                                <span className="text-[9px] font-bold text-indigo-500/60 uppercase">Full Clearance</span>
+                              ) : (
+                                Object.entries(u.permissions || {}).filter(([_, p]: any) => p.view).slice(0, 10).map(([id, _]) => {
+                                  const section = sections.find(s => s.id === id);
+                                  return (
+                                    <span key={id} className="text-[9px] font-bold bg-muted/40 text-muted-foreground/65 px-2.5 py-0.5 rounded-md border border-border/10 truncate max-w-[125px]">
+                                      {section?.label || id}
+                                    </span>
+                                  );
+                                })
+                              )}
+                              {u.role !== 'admin' && Object.keys(u.permissions || {}).filter(id => u.permissions?.[id]?.view).length > 10 && (
+                                <span className="text-[9px] font-bold text-muted-foreground/30 self-center">+{Object.keys(u.permissions || {}).filter(id => u.permissions?.[id]?.view).length - 10}</span>
+                              )}
+                            </div>
+                          </TableCell>
+                        ) : (
+                          <>
+                            <TableCell className="text-right">
+                              <span className="text-[12px] font-black text-primary bg-primary/10 px-3 py-1.5 rounded-lg border border-primary/25 font-sans">
+                                {u.companyName || 'دیار نەکری'}
+                              </span>
+                            </TableCell>
+                            <TableCell className="text-right">
+                              <span className={cn(
+                                "text-[10px] font-black px-2.5 py-1 rounded-full inline-flex items-center gap-1.5 border",
+                                u.companyStatus === 'active' 
+                                  ? "bg-emerald-500/10 text-emerald-600 border border-emerald-500/20" 
+                                  : "bg-rose-500/10 text-rose-600 border border-rose-500/20"
+                              )}>
+                                <span className={cn("h-1.5 w-1.5 rounded-full", u.companyStatus === 'active' ? "bg-emerald-500 animate-pulse" : "bg-rose-500")} />
+                                {u.companyStatus === 'active' ? 'چالاك' : 'نەچالاك'}
+                              </span>
+                            </TableCell>
+                          </>
+                        )}
+
+                        <TableCell className="text-center text-[10px] font-bold text-muted-foreground/40 tabular-nums">
+                           {u.createdAt?.toDate ? format(u.createdAt.toDate(), 'yyyy/MM/dd') : '---'}
+                        </TableCell>
+
+                        {isAdmin && (
+                          <TableCell className="pl-6 text-center" onClick={(e) => e.stopPropagation()}>
+                            <div className="flex items-center justify-center gap-1.5">
+                              <Button
+                                onClick={() => handleOpenEdit(u)}
+                                variant="ghost"
+                                size="icon"
+                                className="h-7.5 w-7.5 rounded-lg text-indigo-600 hover:bg-indigo-50 dark:hover:bg-indigo-950/20 dark:text-indigo-400 transition-colors cursor-pointer border border-indigo-500/10"
+                                title="دەستکاریکرن"
+                              >
+                                <Pencil className="h-3.5 w-3.5" />
+                              </Button>
+                              <Button
+                                onClick={() => { setSelectedUser(u); setIsDeleteDialogOpen(true); }}
+                                variant="ghost"
+                                size="icon"
+                                className="h-7.5 w-7.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/20 dark:text-rose-400 transition-colors cursor-pointer border border-rose-500/10"
+                                title="ژێبرن"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </Button>
+                            </div>
+                          </TableCell>
+                        )}
+                      </TableRow>
+                    );
+                  })
+                )}
+              </TableBody>
+            </Table>
+          )}
         </div>
         {totalPages > 1 && (
-          <div className="p-4 border-t border-border/40 bg-muted/5 flex items-center justify-center">
+          <div className="p-4 border-t border-slate-150 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-900/50 flex items-center justify-center shrink-0">
              <PaginationControl 
                 currentPage={currentPage}
                 totalPages={totalPages}
